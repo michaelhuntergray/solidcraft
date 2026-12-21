@@ -13,3 +13,9 @@
 - RED: `node --test scripts/mcp/smoke.test.mjs` failed the new case because stdout still held `empty.sc`.
 - GREEN: the same command passed 3 tests. A fake server that claims save success and writes nothing printed `save wrote no file` and still exited 0 when the tools list was complete.
 - Live check: `node scripts/mcp/smoke.mjs` exited 0 and printed `solidcraft-cli 0.68.0` and `empty.sc`, matching the file in the save dir.
+
+## 2026-12-21 T-4354 FT-1
+
+- Tried a Node test before the fixture and checker. It failed because the fixture did not exist.
+- Added the tree fixture and structural checker. Four Node tests and the fixture command passed.
+- The volume range is a provisional estimate. A CAD rebuild and reference resolution remain for FT-5 and FT-6. If more fixtures need this check, extend this script instead of copying it.
