@@ -38,6 +38,8 @@ eps = 1.5 x h x y / L^2 = 1.5 x 1.6 x 1.2 / 14^2 = 0.0147 = **1.47 %**
 | **Permissible strain (provisional)** | 0.6 x 9.0 % = **5.4 %** | [1], [2] | provisional |
 | Computed root strain | 1.47 % | strain_check.py | pass, margin 3.7x |
 
+Assumption: Bayer Table 2 [1] lists no PE row. The single-join limit is taken as the full yield strain ("almost to the yield point", [1] p.11) and the repeat factor as 0.6; the 3.7x margin absorbs this. Source [2] (Knowde) is bot-blocked and was not opened, so the 9.0 % yield strain is unchecked and the limit stays provisional.
+
 The limit is **provisional**: it rests on one datasheet value for one grade. When T-4346 merges, replace `material.permissible_strain_pct` in `params.json` with the HDPE snap-fit strain row in `bench/dfm` and re-run the check. If that row is still one-source, the dfm-molding role reports it as a warning, not a pass.
 
 ## Forces (per hook, for information; not checked by the script)
@@ -58,11 +60,11 @@ Secant modulus Es = 950 MPa (tensile modulus from [2]; assumed equal to the seca
 
 1. Bayer MaterialScience, *Snap-Fit Joints for Plastics: A Design Guide* (Table 1 equations, p.11 permissible strain, Table 2 repeat factor, Table 3 friction): https://fab.cba.mit.edu/classes/S62.12/people/vernelle.noel/Plastic_Snap_fit_design.pdf
 2. Epsotech PE-HA1-NC HDPE technical data (elongation at yield 9.0 %, tensile modulus 950 MPa, ISO 527): https://www.knowde.com/stores/epsotech-germany/products/epsotech-pe-ha1-nc
-3. BASF snap-fit design notes (classical beam formulas understate root strain; a wall-flex magnification factor applies): https://ulprospector.ul.com/1248/snapfit-3/
+3. BASF snap-fit design notes (classical beam formulas do not account for wall flex at the root, so they underestimate the beam's available deflection when L/h < 10; here L/h = 14/1.6 = 8.75): https://ulprospector.ul.com/1248/snapfit-3/
 
 ## Open questions
 
 - The HDPE grade is not chosen. The yield strain varies by grade; the limit follows the chosen grade's datasheet.
-- [2] was read from a search excerpt, not the full datasheet page. Settle by opening the page or by the T-4346 data row.
+- [2] was read from a search excerpt, not the full datasheet page, and the site is bot-blocked, so it is unchecked. Settle by opening the page by hand or by the T-4346 data row.
 - Wall and draft values are not yet checked against sourced HDPE rules (T-4346).
-- [3] says classical formulas understate root strain. The 3.7x margin covers this for now; a magnification factor is not applied.
+- [3] says classical beam formulas ignore wall flex at the root and so underestimate the available deflection when L/h < 10 (this snap is 8.75). The formula is therefore conservative: real root strain is lower than computed. No correction factor is applied; the check errs safe.

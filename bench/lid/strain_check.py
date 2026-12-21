@@ -34,6 +34,23 @@ def check(params):
     if not isinstance(material, dict):
         raise ValueError("material missing")
     limit_pct = _positive(material, "permissible_strain_pct")
+    if "yield_strain_pct" in material or "repeat_factor" in material:
+        yield_pct = _positive(material, "yield_strain_pct")
+        factor = _positive(material, "repeat_factor")
+        if abs(limit_pct - factor * yield_pct) > 1e-6:
+            raise ValueError(
+                f"material: permissible_strain_pct {limit_pct} != "
+                f"repeat_factor {factor} * yield_strain_pct {yield_pct}"
+            )
+    lid = params.get("lid")
+    if lid is not None:
+        if not isinstance(lid, dict):
+            raise ValueError("lid is not an object")
+        if "max_outer_mm" in lid:
+            max_outer = _positive(lid, "max_outer_mm")
+            for key in ("outer_length_mm", "outer_width_mm", "outer_height_mm"):
+                if key in lid and _positive(lid, key) > max_outer:
+                    raise ValueError(f"lid: {key} {lid[key]} exceeds max_outer_mm {max_outer}")
     snaps = params.get("snaps")
     if not isinstance(snaps, list) or not snaps:
         raise ValueError("snaps missing or empty")
@@ -46,7 +63,11 @@ def check(params):
         length = _positive(snap, "length_mm")
         h = _positive(snap, "root_thickness_mm")
         y = _positive(snap, "undercut_mm")
+        if length * length == 0 or not math.isfinite(length * length):
+            raise ValueError(f"snap {snap.get('id', '?')}: length_mm squared is not usable")
         eps_pct = root_strain(h, y, length) * 100.0
+        if not math.isfinite(eps_pct):
+            raise ValueError(f"snap {snap.get('id', '?')}: strain is not finite")
         status = "pass" if eps_pct <= limit_pct else "fail"
         ok = ok and status == "pass"
         lines.append(

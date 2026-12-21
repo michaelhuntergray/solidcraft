@@ -7,7 +7,7 @@
     "repeat_factor": 0.6,
     "repeat_factor_source": "https://fab.cba.mit.edu/classes/S62.12/people/vernelle.noel/Plastic_Snap_fit_design.pdf",
     "permissible_strain_pct": 5.4,
-    "permissible_strain_status": "provisional: one value source; replace with the bench/dfm HDPE row when T-4346 lands",
+    "permissible_strain_status": "provisional: one value source (Knowde, bot-blocked, unchecked); replace with the bench/dfm HDPE row when T-4346 lands",
     "secant_modulus_mpa": 950,
     "friction_coefficient": 0.5
   },
