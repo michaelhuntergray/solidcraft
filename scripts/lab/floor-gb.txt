@@ -1,0 +1,5 @@
+50
+# First value is the floor in GiB for free space on /mnt/d (disk-check.sh reads line 1 only).
+# Rule: max(50, ceil(measured need x 1.2)). 50 is the minimum (R6).
+# Measured need (build of solidcraft-cli, release, 0.68.0): target 10.7 GiB + cargo home 1.2 GiB = 11.9 GiB.
+# 11.9 x 1.2 = 14.3, so the rule gives 50.

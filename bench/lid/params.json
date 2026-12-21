@@ -1,0 +1,29 @@
+{
+  "part": "snap-fit enclosure lid",
+  "material": {
+    "name": "HDPE",
+    "yield_strain_pct": 9.0,
+    "yield_strain_source": "https://www.knowde.com/stores/epsotech-germany/products/epsotech-pe-ha1-nc",
+    "repeat_factor": 0.6,
+    "repeat_factor_source": "https://fab.cba.mit.edu/classes/S62.12/people/vernelle.noel/Plastic_Snap_fit_design.pdf",
+    "permissible_strain_pct": 5.4,
+    "permissible_strain_status": "provisional: one value source (Knowde, bot-blocked, unchecked); replace with the bench/dfm HDPE row when T-4346 lands",
+    "secant_modulus_mpa": 950,
+    "friction_coefficient": 0.5
+  },
+  "lid": {
+    "outer_length_mm": 200.0,
+    "outer_width_mm": 150.0,
+    "outer_height_mm": 20.0,
+    "max_outer_mm": 250.0,
+    "wall_mm": 2.0,
+    "draft_deg": 1.0,
+    "corner_radius_inner_mm": 1.0
+  },
+  "snaps": [
+    { "id": "S1", "length_mm": 14.0, "root_thickness_mm": 1.6, "width_mm": 8.0, "undercut_mm": 1.2, "entry_angle_deg": 30.0, "return_angle_deg": 45.0, "root_radius_mm": 0.8 },
+    { "id": "S2", "length_mm": 14.0, "root_thickness_mm": 1.6, "width_mm": 8.0, "undercut_mm": 1.2, "entry_angle_deg": 30.0, "return_angle_deg": 45.0, "root_radius_mm": 0.8 },
+    { "id": "S3", "length_mm": 14.0, "root_thickness_mm": 1.6, "width_mm": 8.0, "undercut_mm": 1.2, "entry_angle_deg": 30.0, "return_angle_deg": 45.0, "root_radius_mm": 0.8 },
+    { "id": "S4", "length_mm": 14.0, "root_thickness_mm": 1.6, "width_mm": 8.0, "undercut_mm": 1.2, "entry_angle_deg": 30.0, "return_angle_deg": 45.0, "root_radius_mm": 0.8 }
+  ]
+}
