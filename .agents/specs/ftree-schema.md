@@ -1,0 +1,223 @@
+# ftree: feature tree schema and container layout (Solidcraft fork)
+
+Specs checked: [cad-assistant.md](cad-assistant.md) (Q3/Q12, Q13, Q8, Q10; not reopened), [rattle-solidcraft-findings.md](rattle-solidcraft-findings.md). Fork facts are from a clone of `michaelhuntergray/solidcraft` (paths are repo-relative). Every claim is tagged **V** (verified: read in the code or a fetched doc) or **A** (assumed: the next step says what settles it). Out of scope: code, the container file extension (written `<ext>`).
+
+## 1. Decision
+
+`crates/ftree` defines a **neutral, narrow feature tree** (8 kinds) inside our **own zip container**. It **reuses** three things Solidcraft already owns:
+
+| Need | Existing owner in the fork (reuse, do not rebuild) | Status |
+| --- | --- | --- |
+| Stable topological names | `crates/doc/src/persistent_name.rs`: `FaceName`/`EdgeName` grammar (`F2:top`, `F2:side:l4`, `F5:blend(<edge>)`, `F3:inner(<face>)`, `@F7.2`, `#[…]`), parse plus `Display`, bounded, never panics | V |
+| Face picks | `crates/doc/src/joints.rs` `FacePick { pick: Vec3, face: String }`: a name plus a point; used by `Draft`, `SnapFit`, `PartingDraft` | V |
+| Expressions with units | `crates/doc/src/expr.rs` `Expr` (text, kept as written; internal mm, rad, g; bare numbers take the param's unit; trig reads unitless as deg) | V |
+| Rebuild path | command scripts `{"commands":[{"command","params"}]}` (`docs/scripts.md`), run by `solidcraft-cli run x.json --out x.step` and in-process by `Engine::run_script` (`crates/engine/src/lib.rs:8037`) | V |
+| Zip and blob hashing conventions | `docs/design-container.md`: `container.json` format tag, `blobs/<sha256>.<ext>` hashed over exact uncompressed bytes, no ZIP64 or traversal, ≤10,000 entries | V |
+
+**Rejected:**
+
+| Alternative | Why not |
+| --- | --- |
+| Add our parts to Solidcraft's `.sc` container | Unknown extension parts trigger Solidcraft's newer-file compatibility handling (design-container.md, V); this would couple us to the upstream format (Q7). The `.sc` file rides **inside** our container instead (`native/`). |
+| Use Solidcraft `document.json` as the tree | `FeatureKind` has well over 100 variants (sheet metal, frames, welds; V, document.rs). Every exporter would chase all of them. A narrow neutral set is exportable. |
+| A new naming scheme | Duplicates `persistent_name.rs`. Its names are already in `F<n>:role` form, keyed on feature ids we control. |
+| Names only, or points only | Names alone cannot be resolved in Fusion, FreeCAD or Onshape. Points alone fail after a parameter change. Hybrid below. |
+| Constraint-driven sketches as the source of truth | Translating constraints between 5 solvers costs a lot and fails in many ways. Geometry with expression coordinates is authoritative; constraints are advisory. |
+
+## 2. Feature types (Milestone 1 first)
+
+Common fields on every feature: `id` (`"F<n>"`, never reused, matches Solidcraft's `FeatureId` text form, V), `kind`, `name`, `suppressed` (bool), `intent` (optional tag for `crates/dfm`: `wall`, `boss`, `rib`, `latch`, `plate`, `cosmetic`). Array order = timeline order. Every number field is an **expression string** (§3).
+
+| kind | Fields | Solidcraft target command (V: `docs/features.md`) | M1 use |
+| --- | --- | --- | --- |
+| `sketch` | `plane` (`XY`, `XZ`, `YZ` or `{face: Ref, offset: expr}`); `entities[]`: `line{p0,p1}`, `arc{c,p0,p1,ccw}`, `circle{c,r}`, `point{p}` (coordinates are expr pairs); `constraints[]` advisory: `coincident`, `horizontal`, `vertical`, `distance`, `radius`, `equal`, `fixed`; `construction` flag per entity | `sketch.create` plus `sketch.*` entity commands | lid outline, boss circles, rib lines |
+| `extrude` | `sketch` (id), `profiles` (`"all"` or indices), `op` (`new`, `join`, `cut`, `intersect`), `extent` (`{distance:e}`, `{symmetric:e}`, `{two_sides:[e,e]}`, `through_all`, `{to_face:Ref}`), `flip` (bool), `taper` (angle expr, optional) | `solid.extrude` | plate, bosses (`intent:boss`), ribs (`intent:rib`), boss holes (`op:cut`) |
+| `revolve` | `sketch`, `profiles`, `axis` (`X`, `Y`, `Z`, sketch line `{sketch, entity}` or edge Ref), `angle` expr (default `360 deg`), `op` | `solid.revolve` | optional boss form |
+| `fillet` | `edges[]` (Ref), `radius` expr | `solid.fillet` | rib roots, boss bases, outer edges |
+| `draft` | `mode` (`faces`, `all_walls`); `faces[]` Ref (mode `faces`); `neutral` (plane Ref or std plane); `pull` (dir vector); `angle` expr; `exclude[]` Ref (`all_walls` only) | `faces`: `solid.draft` (`Draft{faces,angle,neutral,pull}`); `all_walls`: `PartingDraft{plane,angle,exclude}` (V, document.rs) | every wall, ≥0.5 deg (HDPE values come from `crates/dfm`, not here) |
+| `shell` | `remove[]` (face Ref), `thickness` expr, `side` (`inside`, `outside`) | `solid.shell` | lid wall |
+| `pattern` | `seeds[]` (feature ids); `linear{dir1:Ref or axis, n1, d1, dir2?, n2?, d2?}` or `circular{axis, n, angle, equal:true}`; `skip[]` (instance indices) | `solid.pattern.rectangular`, `solid.pattern.circular` | bosses, ribs, snaps |
+| `snap` | `at` (face Ref plus point), `direction` (arm growth), `hook` (catch direction), `length`, `thickness`, `width`, `catch_depth`, `catch_length`, `base_height?`, `new_body` (mirrors `FeatureKind::SnapFit` exactly, V) | `plastic.snap_fit` (native) | latch undercut (Q10) |
+
+**Lowering (V for the need, A for the geometry):** targets other than Solidcraft get `snap` lowered to `sketch` (arm plus catch profile in the plane spanned by `direction` and `hook`, through `at.point`) plus `extrude{op:join, extent:{symmetric: width}}`. `draft{mode:all_walls}` is lowered to `mode:faces` with the face list worked out by Solidcraft at write time. Lowering lives in `ftree::lower`. The exporters see only the 7 core kinds. Settle the snap geometry by a volume check: native vs lowered within 0.5 % (ticket FT-7).
+
+Bosses, ribs and the side-action undercut are **not** separate kinds: they are `extrude` or `snap` plus `intent`. The side action itself belongs to `crates/mold`.
+
+## 3. Parameters
+
+`tree.json` → `params[]`: `{name, expr, kind, comment?}`.
+
+| Rule | Value |
+| --- | --- |
+| Names | `[A-Za-z_][A-Za-z0-9_]*`, unique; reserved: target keywords (`pi`, `e`, `PI`) |
+| Kinds | `length`, `angle`, `count` (integer), `ratio` (no unit) |
+| Default units | `units: {length: "mm", angle: "deg"}` at tree level; a bare number takes the default of its slot's kind (same rule as `expr.rs`, V) |
+| Units allowed in text | `mm`, `cm`, `m`, `in`, `deg`, `rad` |
+| Portable grammar (the subset every target accepts) | numbers, units, names, `+ - * /`, `^`, parentheses, unary minus, `sqrt abs min max sin cos tan`. No `atan2` (Solidcraft uses `;` as the argument separator, V; others use `,`), no conditionals. A writer rejects anything outside it (error names the param). |
+| Evaluation | `ftree` delegates to `doc::expr` (V that it exists; A that its API can be called without a whole `Document`; settle by reading `expr.rs` past line 60) |
+| Order | a param may name only earlier params; cycles are a write error |
+| Feature fields | expressions may name params; literals are allowed |
+| Export | each target gets the params as its own named parameters (§6) and each field as translated expression text; if translation fails → literal value plus a `# ftree: literal for <param>` line in the script header |
+
+## 4. References (topological naming)
+
+`Ref = { name, hint }`, stored on every face or edge use.
+
+| Field | Content | Source |
+| --- | --- | --- |
+| `name` | Solidcraft `FaceName`/`EdgeName` text (`F3:side:l2`, `F2:top`, `F5:blend(F2:top|F3:side:l1)`, edge = `faceA|faceB`, `~k` tie) | `persistent_name.rs` (V) |
+| `hint.point` | a point on the entity, mm, model frame: face → `FacePick.pick`; edge → midpoint | worked out by Solidcraft on each write (A: settle in FT-6) |
+| `hint.normal` / `hint.tangent` | unit vector at the point (faces / edges) | same |
+| `hint.surface` | `plane`, `cylinder`, `cone`, `sphere`, `torus`, `bspline`, `line`, `circle` | same |
+| `hint.feature` | the creating feature id (from `name`; also stored as its own field so readers can query by feature) | derived |
+
+Resolution order in every target:
+1. **Solidcraft:** `name` directly (as `FacePick{face:name, pick:hint.point}`, V).
+2. **Others:** (a) narrow to the entities that `hint.feature`'s counterpart made (Fusion `ExtrudeFeature.startFaces/endFaces/sideFaces`, V; Onshape `qCreatedBy`, V; FreeCAD: faces of the feature's shape, A); (b) select by `hint.point` (Fusion `Component.findBRepUsingPoint`, V; Onshape `qContainsPoint`, V; FreeCAD: nearest face by `distToShape`, A), (c) check `hint.normal`/`surface`.
+3. **Exactly one match or stop:** each script asserts count == 1 and exits non-zero naming the `Ref` and feature id. No silent nearest guess.
+
+Limits (state them, do not hide them): hints are worked out at the parameter values of the write. A parameter changed **inside** a target CAD after import uses that CAD's own naming (Fusion `entityToken` may change over time, V; FreeCAD 1.0 TNP mitigation, A, wiki unreachable). Any parameter change goes through `ftree` and a fresh export.
+
+## 5. Container layout
+
+Zip, Deflate or stored; no ZIP64, no `..`, ≤10,000 entries, no duplicate names (same rules as Solidcraft's container, V). Reuse `crates/format/src/container.rs` if its reader is generic (A; settle by reading it first in FT-4).
+
+```text
+manifest.json            required; ≤64 KiB
+tree.json                required; source of truth; canonical JSON (RFC 8785 JCS)
+model.step               required; Solidcraft STEP export of the tree's rebuild
+native/design.sc         optional; Solidcraft container for a lossless round trip
+scripts/solidcraft.json  checkbox; command script (docs/scripts.md format)
+scripts/fusion.py        checkbox; Fusion add-in script
+scripts/freecad.py       checkbox; FreeCAD PartDesign macro
+scripts/onshape.fs       checkbox; FeatureScript custom feature
+scripts/onshape.rest.json checkbox; ordered BTMFeature bodies for the REST add-feature call
+scripts/nx.py            checkbox; NX Open Python (docs-only, unverified)
+scripts/solidworks.bas   checkbox; VBA macro source (docs-only, unverified)
+cache/thumbnail.png      optional
+```
+
+`manifest.json`:
+
+| Field | Meaning |
+| --- | --- |
+| `container` | `"ftree-container/1"`; reader refuses a higher major and warns on unknown fields (Solidcraft pattern, V) |
+| `schema` | `"ftree-tree/1"` versioned **apart from** the container (same split as Solidcraft's `container.json` vs `document.json`, V); migrations step N→N+1, one function each |
+| `parts[]` | `{path, role: tree, step, native, script or thumbnail, target?, sha256, bytes}`; sha256 = lowercase hex over the exact uncompressed bytes (V convention) |
+| `tree_sha256` | hash of canonical `tree.json`; every generated part carries `from_tree_sha256` |
+| `generator` | `{name:"ftree", version, solidcraft_commit, solidcraft_kernel}`: self-declared, not provenance |
+| `measure` | `{bodies, volume_mm3, bbox_mm}` from the Solidcraft rebuild that wrote `model.step` |
+| `targets[]` | `{target, status: verified, golden or docs-only}` |
+
+Staleness rule: a part whose `from_tree_sha256 != tree_sha256` is stale. `verify` reports it, `export` regenerates it. STEP bytes are never compared for equality (STEP headers carry timestamps, A), only `measure`. No timestamps in `manifest.json`, so the same tree gives the same manifest.
+
+### `tree.json` skeleton
+
+```json
+{"schema":"ftree-tree/1","units":{"length":"mm","angle":"deg"},
+ "part":{"name":"lid","material":"HDPE","pull":[0,0,1]},
+ "params":[{"name":"L","expr":"180 mm","kind":"length"},{"name":"t","expr":"2 mm","kind":"length"}],
+ "features":[
+  {"id":"F1","kind":"sketch","plane":"XY","entities":[{"line":{"p0":["-L/2","-W/2"],"p1":["L/2","-W/2"]}}]},
+  {"id":"F2","kind":"extrude","sketch":"F1","profiles":"all","op":"new","extent":{"distance":"H"},"intent":"plate"},
+  {"id":"F3","kind":"shell","remove":[{"name":"F2:bottom","hint":{"point":[0,0,0],"normal":[0,0,-1],"surface":"plane"}}],"thickness":"t","side":"inside","intent":"wall"},
+  {"id":"F4","kind":"draft","mode":"all_walls","neutral":"XY","pull":[0,0,1],"angle":"1 deg"},
+  {"id":"F5","kind":"snap","at":{"name":"F3:inner(F2:side:l1)","hint":{"point":[0,-44,6]}},"direction":[0,0,-1],"hook":[0,-1,0],"length":"8 mm","thickness":"1.2 mm","width":"6 mm","catch_depth":"0.8 mm","catch_length":"1.5 mm","new_body":false,"intent":"latch"}]}
+```
+
+## 6. Mapping per target
+
+Lowered tree (7 core kinds) for all except Solidcraft. "V" = names fetched from the cited doc; "A" = not fetched or not reachable.
+
+### Solidcraft (native; V, `docs/features.md`, `document.rs`)
+| ftree | Command |
+| --- | --- |
+| params | `doc.parameter.*` (A: exact command name; settle with `solidcraft-cli commands`) |
+| sketch / extrude / revolve / fillet / shell | `sketch.create` + `sketch.*`, `solid.extrude`, `solid.revolve`, `solid.fillet`, `solid.shell` |
+| draft | `solid.draft`; `all_walls` → `PartingDraft` |
+| pattern | `solid.pattern.rectangular`, `solid.pattern.circular` |
+| snap | `plastic.snap_fit` (not lowered) |
+
+### Fusion (Python API)
+Doc: https://raw.githubusercontent.com/AutodeskFusion360/FusionAPIReference/main/Fusion_API_Documentation/files/Features.htm (V; Autodesk's official reference mirror; `help.autodesk.com` cloudhelp paths returned 404).
+| ftree | API | Status |
+| --- | --- | --- |
+| params | `UserParameters.add(name, ValueInput, units, comment)` (…/files/UserParameters_add.htm) | V |
+| sketch | `Sketches.add(planarEntity)` plus `sketchCurves.sketchLines`, etc. | A |
+| extrude | `features.extrudeFeatures` (in Features.htm); faces via `ExtrudeFeature.startFaces/endFaces/sideFaces` (…/ExtrudeFeature.htm) | V |
+| revolve / fillet | `revolveFeatures`, `filletFeatures` | V (collection names) |
+| draft | `draftFeatures.createInput(inputFaces, plane, isTangentChain)` (…/DraftFeatures_createInput.htm) | V |
+| shell | `shellFeatures.createInput(inputEntities, isTangentChain)` (…/ShellFeatures_createInput.htm) | V |
+| pattern | `rectangularPatternFeatures`, `circularPatternFeatures` | V (collection names) |
+| snap | **no API object** (no `snapFitFeatures` in Features.htm) → lowered | V |
+| Ref resolve | `Component.findBRepUsingPoint(point, entityType, …)` (…/Component_findBRepUsingPoint.htm); `entityToken` is not stable over time (…/BRepFace_entityToken.htm) | V |
+
+### FreeCAD (PartDesign Python)
+Doc: FreeCAD source, `https://raw.githubusercontent.com/FreeCAD/FreeCAD/main/src/Mod/PartDesign/App/<File>.cpp` (V). The wiki (`wiki.freecad.org`) returns a bot-block page to fetches.
+| ftree | Object (properties) | File | Status |
+| --- | --- | --- | --- |
+| params | Spreadsheet aliases plus `obj.setExpression(prop, expr)` | wiki unreachable | A |
+| sketch | `Sketcher::SketchObject` + `Part.LineSegment`/`ArcOfCircle` | | A |
+| extrude join/new | `PartDesign::Pad` (`Type, Length, Length2, SideType, UpToFace, TaperAngle, Direction…`) | FeaturePad.cpp | V |
+| extrude cut | `PartDesign::Pocket` (inherits `FeatureExtrude`) | FeaturePocket.cpp | V |
+| revolve | `PartDesign::Revolution` (`Axis, ReferenceAxis, Angle, Angle2, Type`) | FeatureRevolution.cpp | V |
+| fillet | `PartDesign::Fillet` (`Radius, UseAllEdges`; edges via `Base` of DressUp, A) | FeatureFillet.cpp | V |
+| draft | `PartDesign::Draft` (`Angle, NeutralPlane, PullDirection, Reversed`) | FeatureDraft.cpp | V |
+| shell | `PartDesign::Thickness` (`Value, Mode, Join, Reversed, Intersection`) | FeatureThickness.cpp | V |
+| pattern | `PartDesign::LinearPattern`, `PartDesign::PolarPattern` (`Originals, TransformMode` from `Transformed`; `Occurrences`, `Axis` from extensions) | FeatureLinearPattern.cpp, FeaturePolarPattern.cpp, FeatureTransformed.cpp | V |
+| snap | lowered → Pad | — | V (no native object found; A that none exists) |
+| Ref resolve | script-side `pick_face(shape, point, normal)` → `"FaceN"` subelement | — | A |
+
+### Onshape (FeatureScript plus REST)
+Docs: https://cad.onshape.com/FsDoc/library.html (V), https://onshape-public.github.io/docs/api-adv/featureaccess/ (V).
+| ftree | FeatureScript | Status |
+| --- | --- | --- |
+| params | `setVariable` / `getVariable` | V |
+| sketch | `newSketch`, `skLineSegment`…, `skSolve` | V (`newSketch`, `skSolve`); A (`sk*` entities) |
+| extrude / revolve / fillet / draft / shell | `opExtrude`, `opRevolve`, `opFillet`, `opDraft`, `opShell` | V |
+| pattern | `opPattern` | V |
+| snap | lowered | V (no snap op seen; A that none exists) |
+| Ref resolve | `qCreatedBy(id, EntityType.FACE)` ∩ `qContainsPoint(q, point)`, count via `size(evaluateQuery(...)) == 1` | V (`qCreatedBy`, `qContainsPoint`); A (`evaluateQuery`) |
+| REST | `POST /api/v9/partstudios/d/{did}/{wvm}/{wvmid}/e/{eid}/features`; update `…/features/featureid/{fid}`; bodies carry `btType` (`BTMFeature-134`, `BTMSketch-151`) | V |
+
+### NX Open (docs only, no licence)
+Doc root: https://docs.sw.siemens.com/en-US/doc/209349590/ (the fetch showed only the title "NX Open Python Reference Guide"; class pages not reached). **Whole table A.**
+| ftree | Builder |
+| --- | --- |
+| params | `workPart.Expressions.CreateExpression` |
+| sketch | `SketchInPlaceBuilder` + `workPart.Curves` |
+| extrude / revolve | `Features.ExtrudeBuilder`, `Features.RevolveBuilder` |
+| fillet / draft / shell | `Features.EdgeBlendBuilder`, `Features.DraftBuilder`, `Features.ShellBuilder` |
+| pattern | `Features.PatternFeatureBuilder` |
+| Ref resolve | point-based face search in the script |
+
+### SolidWorks API (docs only, no licence)
+Doc root: https://help.solidworks.com/2024/english/api/sldworksapi/ (pages load client-side; the fetch got only navigation). **Whole table A.**
+| ftree | IFeatureManager / other |
+| --- | --- |
+| params | `IEquationMgr.Add3` (global variables) |
+| sketch | `ISketchManager.InsertSketch`, `CreateLine`, `CreateArc` |
+| extrude / cut | `FeatureExtrusion3`, `FeatureCut4` |
+| revolve / fillet | `FeatureRevolve2`, `FeatureFillet3` |
+| draft / shell | `InsertMultiFaceDraft`, `InsertFeatureShell` |
+| pattern | `FeatureLinearPattern5`, `FeatureCircularPattern5` |
+| Ref resolve | `IModelDocExtension.SelectByID2` with a point |
+
+## 7. Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| Snap lowering differs from the native `SnapFit` geometry | FT-7 volume equivalence ≤0.5 %; DFM strain checks run on the Solidcraft model only |
+| Hint point lands on an edge, or 2 faces after a split | the writer moves the point to the face interior (a UV midpoint) and asserts that 1 face contains it; the scripts stop on count ≠ 1 |
+| `doc::expr` and the target expression dialects differ | portable grammar subset (§3) plus a literal fallback flagged in the script |
+| NX and SolidWorks names are unverified | `targets[].status = docs-only`; golden-text tests only; first licence run fixes the names |
+| Fork moves `FeatureKind`/command names | FT-5 golden script test fails on drift; pin `solidcraft_commit` in the manifest |
+| Onshape and Fusion runs need accounts | golden tests in CI; a live run is Michael's one login step (keys via Bitwarden CLI) |
+
+## 8. Verifier (done = all pass)
+
+1. `cargo test -p ftree` green (schema, expr, refs, container tamper, lowering).
+2. `ftree export fixtures/lid.tree.json --targets all --out lid.<ext>` then `ftree verify lid.<ext>` exits 0; flipping 1 byte in `tree.json` makes `verify` exit 1.
+3. Round trip: `ftree rebuild lid.<ext> --measure`: 1 body, volume within 0.1 % of `manifest.measure`; changing param `t` and rebuilding keeps every `Ref` resolved (no stop).
+4. FreeCAD: `freecadcmd scripts/freecad.py` writes STEP; volume within 0.5 % of `manifest.measure`.
+5. Fusion and Onshape: one live run each, volume within 0.5 % (Michael logs in once).
