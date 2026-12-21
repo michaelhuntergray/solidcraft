@@ -4,8 +4,8 @@
     "command": "solid.draft"
   },
   "fillet": {
-    "command": "solid.fillet",
-    "error": "not supported yet: the fillet is larger than the faces beside its edges allow, at the edge at (40.000, 9.500, 12.000): the blends take the whole of a face they roll on; it builds at a radius of 0.499 mm"
+    "result": "yes",
+    "command": "solid.fillet"
   },
   "undercut": {
     "result": "yes",

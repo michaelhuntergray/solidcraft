@@ -7,6 +7,8 @@ import path from 'node:path';
 const cli = process.env.SOLIDCRAFT_CLI || '/mnt/d/cad/verified/solidcraft-cli-0.68.0';
 const output = process.env.PROBE_OUTPUT || path.join(import.meta.dirname, 'probe.json');
 const fixture = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'fixture.json'), 'utf8'));
+if (fs.existsSync(output)) fs.unlinkSync(output);
+const waitMs = Number(process.env.PROBE_TIMEOUT_MS || 60000);
 const child = spawn(cli, ['mcp', '--headless', '--all-tools'], { stdio: ['pipe', 'pipe', 'pipe'] });
 let buffer = '', next = 1, stderr = '';
 const pending = new Map();
@@ -27,7 +29,7 @@ child.on('exit', code => { for (const p of pending.values()) p.reject(new Error(
 function request(method, params) {
   const id = next++;
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { pending.delete(id); reject(new Error(`timeout: ${method}`)); }, 60000);
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error(`timeout: ${method}`)); }, waitMs);
     pending.set(id, { resolve, reject, timer });
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
   });
@@ -36,15 +38,22 @@ async function tool(name, args) {
   const r = await request('tools/call', { name, arguments: args });
   if (r.error) return { error: r.error };
   const result = r.result || {};
-  const raw = result.content?.find(x => x.type === 'text')?.text || '';
+  const raw = result.content?.find(x => typeof x.text === 'string')?.text;
+  if (raw === undefined || raw === '') return { error: 'empty tool reply' };
   let value;
-  try { value = JSON.parse(raw); } catch { value = raw; }
+  try { value = JSON.parse(raw); } catch { return { error: `non-JSON tool reply: ${raw}` }; }
   return result.isError ? { error: value } : value;
 }
 function answer(value, command) {
   if (value?.error) return { command, error: value.error };
-  if (value?.ok === false || value?.failed_step || value?.failed) return { command, error: value };
-  return { result: 'yes', command };
+  if (value && Number.isInteger(value.feature) &&
+      (value.changed_bodies?.length || value.created_bodies?.length)) return { result: 'yes', command };
+  return { command, error: value || 'missing result' };
+}
+function batchAnswer(value, command, count, body) {
+  if (value?.ok === true && value.completed === count && value.results?.length === count &&
+      value.results.at(-1)?.changed_bodies?.includes(body)) return { result: 'yes', command };
+  return { command, error: value?.error || value || 'missing batch result' };
 }
 async function command(id, params) { return tool('call_command', { id, params }); }
 async function checked(id, params) {
@@ -75,10 +84,20 @@ async function main() {
   ];
   for (const [id] of ribSteps) await tool('find_commands', { query: id, limit: 5, detail: true });
   const ribs = await batch(ribSteps);
-  if (shell?.error || ribs?.error || ribs?.failed_step) data.fillet = { command: shell?.error ? 'solid.shell' : 'batch ribs', error: shell?.error || ribs };
+  const ribResults = ribs?.results?.slice(-2);
+  if (!Number.isInteger(shell?.feature) || !shell.changed_bodies?.includes('Body2') ||
+      ribs?.ok !== true || ribs.completed !== ribSteps.length || ribResults?.length !== 2 ||
+      !ribResults.every(x => Number.isInteger(x.feature) && x.changed_bodies?.includes('Body2')))
+    data.fillet = { command: 'solid.shell or batch ribs', error: shell?.error || ribs?.error || ribs || shell };
   else {
     const topology = await tool('body_topology', { body: 'Body2' });
-    const edges = topology.edges.filter(e => e.index >= 16).map(e => ({ body: 'Body2', index: e.index }));
+    const edges = topology.edges?.filter(e => {
+      const names = e.name?.split('|') || [];
+      return names.length === 2 &&
+        (names.every(n => n.includes('inner(')) ||
+         (names.some(n => n.includes('inner(F3:-z)')) && names.some(n => /F6:(end|start)/.test(n))));
+    }).map(e => ({ body: 'Body2', index: e.index })) || [];
+    if (edges.length === 0) throw new Error(`no inside wall edges: ${JSON.stringify(topology)}`);
     data.fillet = answer(await checked('solid.fillet', { edges, radius: fixture.fillet_radius }), 'solid.fillet');
   }
   const undercut = await batch([
@@ -86,7 +105,7 @@ async function main() {
     ['solid.box', { length: 8, width: 8, height: 5, corner: [80, 6, 6], operation: 'join' }],
     ['solid.box', { ...fixture.undercut_cut, operation: 'cut' }],
   ]);
-  data.undercut = answer(undercut, 'batch side undercut');
+  data.undercut = batchAnswer(undercut, 'batch side undercut', 3, 'Body3');
   fs.writeFileSync(output, JSON.stringify(data, null, 2) + '\n');
   console.log(JSON.stringify(data));
 }
