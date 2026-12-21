@@ -3,7 +3,7 @@
 // class: unit
 // owner: T-4328
 // created: 2026-12-21
-// why: a good tools list must exit 0; a list missing measure must exit 1
+// why: a good tools list must exit 0; a list missing measure must exit 1; a save that writes no file must print save wrote no file, not empty.sc
 // lang-reason: Node.js test runner; the smoke script is Node and this test needs no network and no model
 
 import { spawnSync } from 'node:child_process';
@@ -164,6 +164,21 @@ test('missing measure exits 1', () => {
     assert.equal(result.error, undefined, String(result.error));
     assert.equal(result.status, 1, `stdout=${result.stdout}\nstderr=${result.stderr}`);
     assert.ok(methodsSeen(logPath).includes('tools/list'), 'fake server must receive tools/list');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('save reply claims success but no file exists prints save wrote no file', () => {
+  const dir = fs.mkdtempSync(path.join(labTmp(), 't4328-nofile-'));
+  try {
+    const { fakePath, logPath } = writeFakeCli(dir, GOOD_TOOLS);
+    const result = runSmoke(fakePath);
+    assert.equal(result.error, undefined, String(result.error));
+    assert.equal(result.status, 0, `stdout=${result.stdout}\nstderr=${result.stderr}`);
+    assert.ok(methodsSeen(logPath).includes('tools/list'), 'fake server must receive tools/list');
+    assert.match(result.stdout, /save wrote no file/, `stdout=${result.stdout}`);
+    assert.equal(result.stdout.includes('empty.sc'), false, `stdout=${result.stdout}`);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
