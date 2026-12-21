@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const fake = `#!/usr/bin/env node
-let buffer='', count=0;
+let buffer='', count=0, measures=0;
 const mode=process.env.FAKE_MODE;
 function send(id,result){process.stdout.write(JSON.stringify({jsonrpc:'2.0',id,result})+'\\n')}
 process.stdin.on('data',chunk=>{buffer+=chunk;let i;while((i=buffer.indexOf('\\n'))>=0){const line=buffer.slice(0,i);buffer=buffer.slice(i+1);const q=JSON.parse(line);if(!q.id)continue;
@@ -15,6 +15,7 @@ if(q.method==='initialize'){send(q.id,{});continue}
 const name=q.params.name,a=q.params.arguments;
 if(name==='find_commands'){send(q.id,{content:[{text:JSON.stringify({matches:mode==='missing-command'?[]:[{id:a.query}]})}]});continue}
 if(name==='body_topology'){send(q.id,{content:[{text:JSON.stringify({edges:[{index:16,name:'F4:inner(a)|F4:inner(b)',mid:[40,2,2]}]})}]});continue}
+if(name==='measure'){measures++;send(q.id,{content:[{text:JSON.stringify({total:{volume_mm3:measures===1?3392:3532}})}]});continue}
 count++;
 if(count===2&&mode==='exit')process.exit(2);
 if(count===2&&mode==='hang')continue;

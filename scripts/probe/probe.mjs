@@ -74,6 +74,7 @@ async function main() {
   data.draft = answer(await checked('solid.draft', { faces: [[10, 0, 10]], angle: fixture.draft_angle, neutral: 'XY' }), 'solid.draft');
   await checked('solid.box', { length, width, height, corner: [30, 0, 0] });
   const shell = await checked('solid.shell', { faces: [[40, 10, 20]], thickness: fixture.wall, body: 'Body2' });
+  const beforeRibs = await tool('measure', { body: 'Body2', summary: true });
   const ribSteps = [
     ['sketch.create', { plane: { origin: [0, 10, 0], x_dir: [1, 0, 0], y_dir: [0, 0, 1] }, name: 'RibSketch' }],
     ['sketch.line', { points: [[33, 4], [47, 4]], ids: ['rib1'] }],
@@ -84,11 +85,13 @@ async function main() {
   ];
   for (const [id] of ribSteps) await tool('find_commands', { query: id, limit: 5, detail: true });
   const ribs = await batch(ribSteps);
+  const afterRibs = await tool('measure', { body: 'Body2', summary: true });
   const ribResults = ribs?.results?.slice(-2);
   if (!Number.isInteger(shell?.feature) || !shell.changed_bodies?.includes('Body2') ||
       ribs?.ok !== true || ribs.completed !== ribSteps.length || ribResults?.length !== 2 ||
-      !ribResults.every(x => Number.isInteger(x.feature) && x.changed_bodies?.includes('Body2')))
-    data.fillet = { command: 'solid.shell or batch ribs', error: shell?.error || ribs?.error || ribs || shell };
+      !ribResults.every(x => Number.isInteger(x.feature) && x.changed_bodies?.includes('Body2')) ||
+      !(afterRibs?.total?.volume_mm3 > beforeRibs?.total?.volume_mm3))
+    data.fillet = { command: 'solid.shell or batch ribs', error: shell?.error || ribs?.error || 'ribs did not add measured volume' };
   else {
     const topology = await tool('body_topology', { body: 'Body2' });
     const edges = topology.edges?.filter(e => {
