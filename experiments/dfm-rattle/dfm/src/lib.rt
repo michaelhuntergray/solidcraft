@@ -1,0 +1,75 @@
+//! T-4347: five injection-molding DFM checks (baseline spec, section 3), in integer units.
+//!
+//! Width: every input is a `u32`. That holds 4.29 km in micrometres, 4.29 million degrees in
+//! millidegrees and 4.29e9 ppm, far past any real part, so no caller has to clamp. The two ratio
+//! checks multiply in `u64`: (2^32 - 1) * 1000 < 2^64, so no product can overflow for any input.
+//! The build proves each `*`, `as` and comparison, and `#[total]` proves that no check panics.
+
+#![targets("x86_64-linux")]
+
+#[derive(Clone, Copy)]
+pub enum Verdict {
+    Pass,
+    Fail,
+    Unknown,
+}
+
+/// Wall thickness: Pass for 1500..=5080 um.
+#[total]
+pub fn wall(wall_um: u32) -> Verdict
+    ensures pass { result ≡ types.Verdict.Pass ↔ ((1500 ≤ wall_um) × (wall_um ≤ 5080)) }
+    ensures known { result ≢ types.Verdict.Unknown }
+{
+    if 1500 <= wall_um && wall_um <= 5080 { Verdict::Pass } else { Verdict::Fail }
+}
+
+/// Draft angle: Pass for at least 1000 millidegrees.
+#[total]
+pub fn draft(draft_mdeg: u32) -> Verdict
+    ensures pass { result ≡ types.Verdict.Pass ↔ 1000 ≤ draft_mdeg }
+    ensures known { result ≢ types.Verdict.Unknown }
+{
+    if 1000 <= draft_mdeg { Verdict::Pass } else { Verdict::Fail }
+}
+
+/// Rib thickness: Pass if both are positive and rib <= 0.6 * wall.
+#[total]
+pub fn rib(rib_um: u32, wall_um: u32) -> Verdict
+    ensures pass {
+        result ≡ types.Verdict.Pass ↔ ((0 < wall_um) × (0 < rib_um) × (rib_um * 1000 ≤ 600 * wall_um))
+    }
+    ensures known { result ≢ types.Verdict.Unknown }
+{
+    if wall_um > 0 && rib_um > 0 && (rib_um as u64) * 1000 <= (wall_um as u64) * 600 {
+        Verdict::Pass
+    } else {
+        Verdict::Fail
+    }
+}
+
+/// Corner radius: Pass if radius is positive and radius >= 0.5 * wall.
+#[total]
+pub fn radius(radius_um: u32, wall_um: u32) -> Verdict
+    ensures pass { result ≡ types.Verdict.Pass ↔ ((0 < radius_um) × (500 * wall_um ≤ radius_um * 1000)) }
+    ensures known { result ≢ types.Verdict.Unknown }
+{
+    if radius_um > 0 && (radius_um as u64) * 1000 >= (wall_um as u64) * 500 {
+        Verdict::Pass
+    } else {
+        Verdict::Fail
+    }
+}
+
+/// Snap-fit strain: Unknown unless both values are given; the caller always supplies the limit.
+#[total]
+pub fn snap(strain_ppm: Option<u32>, limit_ppm: Option<u32>) -> Verdict
+    ensures unknown { result ≡ types.Verdict.Unknown ↔ ((strain_ppm ≡ None) ⊎ (limit_ppm ≡ None)) }
+    ensures pass {
+        (s l : ℕ) → strain_ppm ≡ Some s → limit_ppm ≡ Some l → (result ≡ types.Verdict.Pass ↔ s ≤ l)
+    }
+{
+    match (strain_ppm, limit_ppm) {
+        (Some(strain), Some(limit)) => if strain > limit { Verdict::Fail } else { Verdict::Pass },
+        _ => Verdict::Unknown,
+    }
+}

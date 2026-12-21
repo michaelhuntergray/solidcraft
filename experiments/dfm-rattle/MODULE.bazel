@@ -1,0 +1,12 @@
+"""T-4347: the five DFM checks in Rattle, with contracts and proofs."""
+
+module(name = "dfm_rattle")
+
+bazel_dep(name = "rattle")
+
+# Rattle has no registry; point this at a checkout of the rattle/ folder of
+# https://github.com/anthropics/rattle whose build/rattle is bootstrapped.
+local_path_override(
+    module_name = "rattle",
+    path = "/mnt/d/rattle/rattle",
+)
