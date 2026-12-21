@@ -1,0 +1,54 @@
+{
+  "body_count": 1,
+  "bodies": [
+    {
+      "name": "Tray",
+      "closed": true,
+      "volume_mm3": 208008,
+      "area_mm2": 208664,
+      "center_of_mass": [
+        121,
+        81,
+        14.5
+      ],
+      "bbox": {
+        "min": [
+          0,
+          0,
+          0
+        ],
+        "max": [
+          243,
+          162,
+          50
+        ]
+      },
+      "faces": 36,
+      "edges": 84,
+      "vertices": 56,
+      "face_types": {
+        "plane": 36
+      },
+      "kernel": {
+        "faces": 36,
+        "edges": 84,
+        "vertices": 56,
+        "shells": 1
+      },
+      "measured_by": "smlib",
+      "notes": [],
+      "material": "PLA",
+      "density_g_cm3": 1.24,
+      "mass_g": 257.93
+    }
+  ],
+  "total": {
+    "open_bodies_skipped": 0,
+    "volume_mm3": 208008,
+    "area_mm2": 208664,
+    "mass_g": 257.93,
+    "faces": 36,
+    "edges": 84,
+    "vertices": 56
+  }
+}

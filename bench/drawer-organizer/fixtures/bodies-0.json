@@ -1,0 +1,13 @@
+{
+  "body_count": 0,
+  "bodies": [],
+  "total": {
+    "open_bodies_skipped": 0,
+    "volume_mm3": 0,
+    "area_mm2": 0,
+    "mass_g": 0,
+    "faces": 0,
+    "edges": 0,
+    "vertices": 0
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Open drawer tray: 3 x 2 equal compartments, equal 2 mm floor and walls, no fillets.",
+  "outer_mm": [242, 162, 50],
+  "floor_mm": 2,
+  "wall_mm": 2,
+  "compartments": {
+    "count": [3, 2],
+    "size_mm": [78, 78, 48]
+  },
+  "fillet_mm": 0,
+  "max_dimension_mm": 250,
+  "tolerance": {
+    "volume_relative": 0.005,
+    "box_mm": 0.1
+  },
+  "bodies": 1
+}
