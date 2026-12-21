@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Headless MCP smoke: initialize, tools/list, find_commands, save.
+// A successful save prints the native name of the file on disk, or the error text "save wrote no file".
 // lang-reason: Node.js; the ticket asks for a Node smoke script and the unit test is node --test.
 // Exit 0 only when tools/list holds measure, batch, call_command and export; otherwise 1.
 // Default listing is the core set and omits export, so the server starts with --all-tools.
@@ -88,18 +89,27 @@ function toolText(result) {
   return JSON.stringify(result);
 }
 
-function nativeNameFromSave(text, requestedPath) {
-  const trimmed = String(text || '').trim();
+function nativeNameOnDisk(saveDir) {
+  let names;
   try {
-    const parsed = JSON.parse(trimmed);
-    const written = parsed.path || parsed.file || parsed.saved || parsed.name;
-    if (typeof written === 'string' && written.trim()) return path.basename(written);
-  } catch {
-    // reply is not JSON; fall through
+    names = fs.readdirSync(saveDir);
+  } catch (err) {
+    return String(err && err.message ? err.message : err);
   }
-  const sc = trimmed.match(/[^\s"'\\/]+\.(?:sc|solidcraft)\b/);
-  if (sc) return sc[0];
-  return path.basename(requestedPath);
+  const designs = [];
+  for (const name of names) {
+    let st;
+    try {
+      st = fs.lstatSync(path.join(saveDir, name));
+    } catch (err) {
+      return String(err && err.message ? err.message : err);
+    }
+    if (!st.isFile()) continue;
+    if (name.endsWith('.sc') || name.endsWith('.solidcraft')) designs.push(name);
+  }
+  if (designs.length === 0) return 'save wrote no file';
+  designs.sort();
+  return designs.join(' ');
 }
 
 class McpClient {
@@ -207,10 +217,10 @@ async function runMcp(cli, saveDir) {
     let saveLine;
     if (saved.error) {
       saveLine = JSON.stringify(saved.error);
+    } else if (saved.result && saved.result.isError) {
+      saveLine = toolText(saved.result);
     } else {
-      const text = toolText(saved.result);
-      if (saved.result && saved.result.isError) saveLine = text;
-      else saveLine = nativeNameFromSave(text, savePath);
+      saveLine = nativeNameOnDisk(saveDir);
     }
 
     return { missing, saveLine, tools };
