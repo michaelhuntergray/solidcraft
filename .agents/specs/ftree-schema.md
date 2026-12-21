@@ -9,7 +9,8 @@ Specs checked: the harness specs `cad-assistant.md` (Q3/Q12, Q13, Q8, Q10, secti
 | Need | Existing owner in the fork (reuse, do not rebuild) | Status |
 | --- | --- | --- |
 | Stable topological names | `crates/doc/src/persistent_name.rs`: `FaceName`/`EdgeName` grammar (`F2:top`, `F2:side:l4`, `F5:blend(<edge>)`, `F3:inner(<face>)`, `@F7.2`, `#[…]`), parse plus `Display`, bounded, never panics | V |
-| Face picks | `crates/doc/src/joints.rs` `FacePick { pick: Vec3, face: String }`: a name plus a point; used by `Draft`, `SnapFit`, `PartingDraft` | V |
+| Face picks (points) | `crates/doc/src/points.rs:44` `FacePick(pub Vec3)`: a **bare point** that picks a face (`document.rs` imports this one; `Draft`, `SnapFit`, `PartingDraft`, `Fillet.faces` hold it; command scripts take points only, `docs/scripts.md`, `crates/engine/src/frames.rs`). The `{pick, face}` struct in `joints.rs:105` is for joints only and is not used by features. | V |
+| Face and edge names (look-up and verify) | `Feature.face_names` / `Feature.edge_names` (`document.rs`): persistent names stored beside the points of a feature. `doc::naming::face_names(&ModelBody)` lists a body's face names, `doc::naming::face_names_at(&ModelState, &[Vec3])` gives the name of the face holding each point (both `pub`) | V |
 | Expressions with units | `crates/doc/src/expr.rs` `Expr` (text, kept as written; internal mm, rad, g; bare numbers take the param's unit; trig reads unitless as deg) | V |
 | Rebuild path | command scripts `{"commands":[{"command","params"}]}` (`docs/scripts.md`), run by `solidcraft-cli run x.json --out x.step` and in-process by `Engine::run_script` (`crates/engine/src/lib.rs:8037`) | V |
 | Zip and blob hashing conventions | `docs/design-container.md`: `container.json` format tag, `blobs/<sha256>.<ext>` hashed over exact uncompressed bytes, no ZIP64 or traversal, ≤10,000 entries | V |
@@ -50,7 +51,7 @@ Common fields on every feature: `id` (`"F<n>"`, never reused). Solidcraft's docu
 | `pattern` | `seeds[]` (feature ids); `linear{dir1:Ref or axis, n1, d1, dir2?, n2?, d2?}` or `circular{axis, n, angle, equal:true}`; `skip[]` (instance indices) | `solid.pattern.rectangular`, `solid.pattern.circular` | bosses, ribs, snaps |
 | `snap` | `at` (face Ref plus point), `direction` (arm growth), `hook` (catch direction), `length`, `thickness`, `width`, `catch_depth`, `catch_length`, `base_height?`, `new_body`, `body?` | `plastic.snap_fit` (native) | latch undercut (Q10) |
 
-`snap` mirrors `FeatureKind::SnapFit` (V) except two differences: `at` is a `Ref` (Solidcraft's field is `position: FacePick`, a name plus a point; the writer converts `Ref` to `FacePick{face:name, pick:hint.point}`), and `body: Option<BodyName>` is carried through as Solidcraft's `body` (the target body; `new_body: true` makes the snap its own body).
+`snap` mirrors `FeatureKind::SnapFit` (V) except two differences: `at` is a `Ref` (Solidcraft's field is `position: FacePick`, a bare point; the writer emits `hint.point` as `position` in the `plastic.snap_fit` command, and uses `name` only to check that point, see §4), and `body: Option<BodyName>` is carried through as Solidcraft's `body` (the target body; `new_body: true` makes the snap its own body).
 
 Fillet rule (native): Solidcraft's `Fillet` stores `faces: Vec<FacePick>` (all boundary edges of those faces) and `edges: Vec<Position>` (reference points; each re-finds the nearest edge; V). An ftree edge `Ref` maps to an `edges` entry equal to its `hint.point` (the edge midpoint). `faces` is left empty.
 
@@ -68,7 +69,7 @@ Bosses, ribs and the side-action undercut are **not** separate kinds: they are `
 | Kinds | `length`, `angle`, `count` (integer), `ratio` (no unit) |
 | Default units | `units: {length: "mm", angle: "deg"}` at tree level; a bare number takes the default of its slot's kind (same rule as `expr.rs`, V) |
 | Units allowed in text | `mm`, `cm`, `m`, `in`, `deg`, `rad` |
-| Portable grammar (the subset every target accepts) | numbers, units, names, `+ - * /`, `^`, parentheses, unary minus, `sqrt abs min max sin cos tan`. No `atan2` (Solidcraft uses `;` as the argument separator, V; others use `,`), no conditionals. A writer rejects anything outside it (error names the param). |
+| Portable grammar (the subset every target accepts) | numbers, units, names, `+ - * /`, `^`, parentheses, unary minus, `sqrt abs min max sin cos tan`. No `atan2` and no conditionals. `atan2` is left out because it needs both arguments in the same unit (V: `expr.rs` rejects `atan2(1 mm, 1 deg)`) and its availability, argument order and angle unit are not checked for the other targets (A); M1 needs none. (Solidcraft itself accepts `,` and also `;` as the argument separator, V: `expr.rs` maps `;` to `,`, so the separator is not the reason.) A writer rejects anything outside it (error names the param). |
 | Evaluation | `ftree` delegates to `doc::expr` (V that it exists; A that its API can be called without a whole `Document`; settle by reading `expr.rs` past line 60) |
 | Order | a param may name only earlier params; cycles are a write error |
 | Feature fields | expressions may name params; literals are allowed |
@@ -81,13 +82,13 @@ Bosses, ribs and the side-action undercut are **not** separate kinds: they are `
 | Field | Content | Source |
 | --- | --- | --- |
 | `name` | Solidcraft `FaceName`/`EdgeName` text (`F3:side:l2`, `F2:top`, `F5:blend(F2:top|F3:side:l1)`, edge = `faceA|faceB`, `~k` tie) | `persistent_name.rs` (V) |
-| `hint.point` | a point on the entity, mm, model frame: face → `FacePick.pick`; edge → midpoint | worked out by Solidcraft on each write (A: settle in FT-6) |
+| `hint.point` | a point on the entity, mm, model frame: face → an interior point (what Solidcraft receives as a `FacePick`); edge → midpoint (a `Position`) | worked out by Solidcraft on each write (A: settle in FT-6) |
 | `hint.normal` / `hint.tangent` | unit vector at the point (faces / edges) | same |
 | `hint.surface` | `plane`, `cylinder`, `cone`, `sphere`, `torus`, `bspline`, `line`, `circle` | same |
 | `hint.feature` | the creating feature id (from `name`; also stored as its own field so readers can query by feature) | derived |
 
 Resolution order in every target:
-1. **Solidcraft:** a **face** `Ref` is used directly as `FacePick{face:name, pick:hint.point}` (V). An **edge** `Ref` is not resolved by name: it maps to its `hint.point` (edge midpoint) in `Fillet.edges: Vec<Position>`, and Solidcraft re-finds the nearest edge (V; see the fillet rule in §2).
+1. **Solidcraft:** the native rule is points only. A **face** `Ref` is passed as `hint.point`, a bare `FacePick` (V: `points.rs:44`; scripts take points only). `name` is **not** resolved by Solidcraft's commands. `ftree` uses it itself: (a) at write time, check that the face holding `hint.point` has this name (`doc::naming::face_names_at`, V that it exists and is `pub`; A that it is callable from `ftree` on the rebuilt `ModelState`); (b) after a rebuild, find the face with this name in `doc::naming::face_names(body)` and re-derive `hint.point` from it (A: settle in FT-6; fails the write if the name no longer exists or is ambiguous). An **edge** `Ref` likewise maps to its `hint.point` (edge midpoint) in `Fillet.edges: Vec<Position>`, and Solidcraft re-finds the nearest edge (V; see the fillet rule in §2).
 2. **Others:** (a) narrow to the entities that `hint.feature`'s counterpart made (Fusion `ExtrudeFeature.startFaces/endFaces/sideFaces`, V; Onshape `qCreatedBy`, V; FreeCAD: faces of the feature's shape, A); (b) select by `hint.point` (Fusion `Component.findBRepUsingPoint`, V; Onshape `qContainsPoint`, V; FreeCAD: nearest face by `distToShape`, A), (c) check `hint.normal`/`surface`.
 3. **Exactly one match or stop:** each script asserts count == 1 and exits non-zero naming the `Ref` and feature id. No silent nearest guess.
 
@@ -141,10 +142,12 @@ Staleness rule: a part whose `from_tree_sha256 != tree_sha256` is stale. `verify
     {"line":{"p0":["L/2","W/2"],"p1":["-L/2","W/2"]}},
     {"line":{"p0":["-L/2","W/2"],"p1":["-L/2","-W/2"]}}]},
   {"id":"F2","kind":"extrude","sketch":"F1","profiles":"all","op":"new","extent":{"distance":"H"},"intent":"plate"},
-  {"id":"F3","kind":"shell","remove":[{"name":"F2:bottom","hint":{"point":[0,0,0],"normal":[0,0,-1],"surface":"plane"}}],"thickness":"t","side":"inside","intent":"wall"},
+  {"id":"F3","kind":"shell","remove":[{"name":"F2:start","hint":{"point":[0,0,0],"normal":[0,0,-1],"surface":"plane"}}],"thickness":"t","side":"inside","intent":"wall"},
   {"id":"F4","kind":"draft","mode":"all_walls","neutral":"XY","pull":[0,0,1],"angle":"1 deg"},
-  {"id":"F5","kind":"snap","at":{"name":"F3:inner(F2:side:l1)","hint":{"point":[0,-44,6]}},"direction":[0,0,-1],"hook":[0,-1,0],"length":"8 mm","thickness":"1.2 mm","width":"6 mm","catch_depth":"0.8 mm","catch_length":"1.5 mm","new_body":false,"intent":"latch"}]}
+  {"id":"F5","kind":"snap","at":{"name":"F3:inner(F2:side:l1)","hint":{"point":[0,-58,6]}},"direction":[0,1,0],"hook":[0,0,-1],"length":"8 mm","thickness":"1.2 mm","width":"6 mm","catch_depth":"0.8 mm","catch_length":"1.5 mm","new_body":false,"intent":"latch"}]}
 ```
+
+Skeleton geometry (W=120, t=2, H=12): the extrude's cap on the sketch plane (height 0) is named `F2:start`, the cap at height H is `F2:top` (V: `lineage.rs` `extrude_cap_role`); the shell removes `F2:start`. `l1` is assumed to be the sketch's first line, the wall at y=-W/2=-60 (A: depends on the sketch curve ids; settle in FT-6). Its inner face is at y=-W/2+t=-58, so the snap's hint point `[0,-58,6]` lies on it. The arm grows out of that face along `direction` `[0,1,0]` (V: "out of the face", `SnapFit.direction`, `document.rs`) into the cavity, length 8 mm to y=-50. The catch sticks out along `hook` `[0,0,-1]` (toward the open rim; V: `eval_more.rs` `local_frame(direction, hook)` puts the catch on the local +x side, which is `hook` made perpendicular to `direction`): at the arm tip, 0.8 mm deep, last 1.5 mm of the arm.
 
 Skeleton defaults: a feature that omits `name` takes its `id`; one that omits `suppressed` is `false`. The skeleton above shows the F1 to F5 chain only (abridged: no ribs, bosses or patterns); `W` and `H` are defined in `params`.
 
@@ -257,7 +260,7 @@ Doc root: https://help.solidworks.com/2024/english/api/sldworksapi/ (pages load 
 | FT-6 | Refs: parse and print through `persistent_name`; hint worked out at write time (interior point, normal, surface); single-match check | FT-5 | `cargo test -p ftree --test refs` (changing `t` keeps all refs resolved) |
 | FT-7 | Lowering: `snap` → sketch plus extrude; `draft all_walls` → face list | FT-6 | `cargo test -p ftree --test lowering` (native vs lowered volume ≤0.5 %) |
 | FT-8 | `ftree` CLI: `export`, `verify`, `extract`, `rebuild --measure`, `--targets` checkboxes, STEP plus `native/design.sc` | FT-4, FT-5 | `cargo run -p ftree -- verify target/lid.<ext>` exits 0; tampered file exits 1 |
-| FT-9 | FreeCAD exporter plus headless run | FT-7, FT-8 | `freecadcmd target/lid/scripts/freecad.py && node scripts/ftree/compare-measure.mjs target/lid` |
+| FT-9 | FreeCAD exporter plus headless run | FT-7, FT-8 | `cargo run -p ftree -- extract target/lid.<ext> --out target/lid && freecadcmd target/lid/scripts/freecad.py && node scripts/ftree/compare-measure.mjs target/lid` |
 | FT-10 | Fusion exporter (golden), then one live run | FT-7, FT-8 | `cargo test -p ftree --test export_fusion` (golden); live: Michael runs the add-in once |
 | FT-11 | Onshape exporter: FeatureScript plus REST bodies (golden), then one live push | FT-7, FT-8 | `cargo test -p ftree --test export_onshape`; live: `node scripts/ftree/onshape-push.mjs` (keys from Bitwarden CLI) |
 | FT-12 | NX and SolidWorks exporters from docs (golden text, marked docs-only) | FT-7, FT-8 | `cargo test -p ftree --test export_docs_only` |
