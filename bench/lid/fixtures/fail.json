@@ -1,0 +1,7 @@
+{
+  "material": { "name": "HDPE", "permissible_strain_pct": 5.4 },
+  "snaps": [
+    { "id": "S1", "length_mm": 14.0, "root_thickness_mm": 1.6, "undercut_mm": 1.2 },
+    { "id": "S2", "length_mm": 6.0, "root_thickness_mm": 2.0, "undercut_mm": 1.5 }
+  ]
+}
