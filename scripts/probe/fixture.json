@@ -1,0 +1,9 @@
+{
+  "lang-reason": "JSON records the model dimensions used by the Node.js probe.",
+  "box": [20, 20, 20],
+  "wall": 2,
+  "rib_thickness": 1,
+  "fillet_radius": 1,
+  "draft_angle": 2,
+  "undercut_cut": { "length": 4, "width": 10, "height": 4, "corner": [78, 5, 6] }
+}
