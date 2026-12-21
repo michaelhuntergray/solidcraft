@@ -19,3 +19,4 @@
 - Tried a Node test before the fixture and checker. It failed because the fixture did not exist.
 - Added the tree fixture and structural checker. Four Node tests and the fixture command passed.
 - The volume range is a provisional estimate. A CAD rebuild and reference resolution remain for FT-5 and FT-6. If more fixtures need this check, extend this script instead of copying it.
+- Review round 1 found off-wall snaps, open ribs, and bosses below the top wall. Fixed the geometry and added RED tests for the checker rules. The second GREEN run passed 12 tests. The measure range now lives beside the tree because the schema reserves `manifest.measure` for a measured rebuild.
