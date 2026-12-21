@@ -1,6 +1,6 @@
 # ftree: feature tree schema and container layout (Solidcraft fork)
 
-Specs checked: [cad-assistant.md](cad-assistant.md) (Q3/Q12, Q13, Q8, Q10; not reopened), [rattle-solidcraft-findings.md](rattle-solidcraft-findings.md). Fork facts are from a clone of `michaelhuntergray/solidcraft` (paths are repo-relative). Every claim is tagged **V** (verified: read in the code or a fetched doc) or **A** (assumed: the next step says what settles it). Out of scope: code, the container file extension (written `<ext>`).
+Specs checked: the harness specs `cad-assistant.md` (Q3/Q12, Q13, Q8, Q10, section 6 crate interfaces; not reopened) and `rattle-solidcraft-findings.md`. Both live in the harness repo (`.agents/specs/`), not in this fork, so they are named, not linked. Fork facts are from a clone of `michaelhuntergray/solidcraft` (paths are repo-relative). Every claim is tagged **V** (verified: read in the code or a fetched doc) or **A** (assumed: the next step says what settles it). Out of scope: code, the container file extension (written `<ext>`).
 
 ## 1. Decision
 
@@ -24,20 +24,35 @@ Specs checked: [cad-assistant.md](cad-assistant.md) (Q3/Q12, Q13, Q8, Q10; not r
 | Names only, or points only | Names alone cannot be resolved in Fusion, FreeCAD or Onshape. Points alone fail after a parameter change. Hybrid below. |
 | Constraint-driven sketches as the source of truth | Translating constraints between 5 solvers costs a lot and fails in many ways. Geometry with expression coordinates is authoritative; constraints are advisory. |
 
+### API (the agreed crate interface, harness `cad-assistant.md` section 6)
+
+```rust
+pub struct Feature { pub id: FeatureId /* "F<n>" */, pub kind: Kind, pub params: Params, pub parent: Option<FeatureId> }
+impl FeatureTree { pub fn rebuild(&self) -> Result<Model>; }
+pub fn write(path: &Path, tree: &FeatureTree, step: &[u8], scripts: &Scripts) -> Result<()>;
+pub fn read(path: &Path) -> Result<Container>;
+```
+
+`parent` = the feature whose result this feature edits (default: the previous feature in array order; a `sketch` has none unless it sits on a face of an earlier feature). Serialized as optional `parent` on each feature in `tree.json`. `params` here is the per-kind field set of section 2 (not the named parameters of section 3). The signatures are the interface only; field types are filled by FT-2 (A).
+
 ## 2. Feature types (Milestone 1 first)
 
-Common fields on every feature: `id` (`"F<n>"`, never reused, matches Solidcraft's `FeatureId` text form, V), `kind`, `name`, `suppressed` (bool), `intent` (optional tag for `crates/dfm`: `wall`, `boss`, `rib`, `latch`, `plate`, `cosmetic`). Array order = timeline order. Every number field is an **expression string** (§3).
+Common fields on every feature: `id` (`"F<n>"`, never reused). Solidcraft's document `FeatureId` is a bare `u64` (`crates/doc/src/names.rs`, `#[serde(transparent)]`, V); the mapping is `"F<n>"` <-> `n` (the `F` prefix is the text form used in persistent names). Other common fields: `kind`, `name` (default: the `id`), `suppressed` (bool, default `false`), `parent` (optional, see API), `intent` (optional tag for `crates/dfm`: `wall`, `boss`, `rib`, `latch`, `plate`, `cosmetic`). Array order = timeline order. Every number field is an **expression string** (§3).
 
 | kind | Fields | Solidcraft target command (V: `docs/features.md`) | M1 use |
 | --- | --- | --- | --- |
 | `sketch` | `plane` (`XY`, `XZ`, `YZ` or `{face: Ref, offset: expr}`); `entities[]`: `line{p0,p1}`, `arc{c,p0,p1,ccw}`, `circle{c,r}`, `point{p}` (coordinates are expr pairs); `constraints[]` advisory: `coincident`, `horizontal`, `vertical`, `distance`, `radius`, `equal`, `fixed`; `construction` flag per entity | `sketch.create` plus `sketch.*` entity commands | lid outline, boss circles, rib lines |
 | `extrude` | `sketch` (id), `profiles` (`"all"` or indices), `op` (`new`, `join`, `cut`, `intersect`), `extent` (`{distance:e}`, `{symmetric:e}`, `{two_sides:[e,e]}`, `through_all`, `{to_face:Ref}`), `flip` (bool), `taper` (angle expr, optional) | `solid.extrude` | plate, bosses (`intent:boss`), ribs (`intent:rib`), boss holes (`op:cut`) |
 | `revolve` | `sketch`, `profiles`, `axis` (`X`, `Y`, `Z`, sketch line `{sketch, entity}` or edge Ref), `angle` expr (default `360 deg`), `op` | `solid.revolve` | optional boss form |
-| `fillet` | `edges[]` (Ref), `radius` expr | `solid.fillet` | rib roots, boss bases, outer edges |
-| `draft` | `mode` (`faces`, `all_walls`); `faces[]` Ref (mode `faces`); `neutral` (plane Ref or std plane); `pull` (dir vector); `angle` expr; `exclude[]` Ref (`all_walls` only) | `faces`: `solid.draft` (`Draft{faces,angle,neutral,pull}`); `all_walls`: `PartingDraft{plane,angle,exclude}` (V, document.rs) | every wall, ≥0.5 deg (HDPE values come from `crates/dfm`, not here) |
-| `shell` | `remove[]` (face Ref), `thickness` expr, `side` (`inside`, `outside`) | `solid.shell` | lid wall |
+| `fillet` | `edges[]` (Ref), `radius` expr | `solid.fillet` (native `Fillet{faces: Vec<FacePick>, edges: Vec<Position>, radius, …}`, `document.rs`, V; rule below) | rib roots, boss bases, outer edges |
+| `draft` | `mode` (`faces`, `all_walls`); `faces[]` Ref (mode `faces`); `neutral` (plane Ref or std plane); `pull` (dir vector); `angle` expr; `exclude[]` Ref (`all_walls` only) | `faces`: `solid.draft` (`Draft{faces,angle,neutral,pull}`); `all_walls`: `solid.parting_draft` (`PartingDraft{plane,angle,exclude,…}`; V in `document.rs` and `crates/engine/src/frames_tests.rs`; **not listed in `docs/features.md`**, so the command name is V from the test, the user-doc entry is absent) | every wall, ≥0.5 deg (HDPE values come from `crates/dfm`, not here) |
+| `shell` | `remove[]` (face Ref), `thickness` expr, `side` (`inside`, `outside`, `both`) | `solid.shell` (`side` maps to `Shell.direction`: `inside` (default) / `outside` / `both` = the wall straddles the faces, V, `document.rs`). Non-Solidcraft exporters that cannot do `both` stop with an error naming the feature (no silent fallback). | lid wall |
 | `pattern` | `seeds[]` (feature ids); `linear{dir1:Ref or axis, n1, d1, dir2?, n2?, d2?}` or `circular{axis, n, angle, equal:true}`; `skip[]` (instance indices) | `solid.pattern.rectangular`, `solid.pattern.circular` | bosses, ribs, snaps |
-| `snap` | `at` (face Ref plus point), `direction` (arm growth), `hook` (catch direction), `length`, `thickness`, `width`, `catch_depth`, `catch_length`, `base_height?`, `new_body` (mirrors `FeatureKind::SnapFit` exactly, V) | `plastic.snap_fit` (native) | latch undercut (Q10) |
+| `snap` | `at` (face Ref plus point), `direction` (arm growth), `hook` (catch direction), `length`, `thickness`, `width`, `catch_depth`, `catch_length`, `base_height?`, `new_body`, `body?` | `plastic.snap_fit` (native) | latch undercut (Q10) |
+
+`snap` mirrors `FeatureKind::SnapFit` (V) except two differences: `at` is a `Ref` (Solidcraft's field is `position: FacePick`, a name plus a point; the writer converts `Ref` to `FacePick{face:name, pick:hint.point}`), and `body: Option<BodyName>` is carried through as Solidcraft's `body` (the target body; `new_body: true` makes the snap its own body).
+
+Fillet rule (native): Solidcraft's `Fillet` stores `faces: Vec<FacePick>` (all boundary edges of those faces) and `edges: Vec<Position>` (reference points; each re-finds the nearest edge; V). An ftree edge `Ref` maps to an `edges` entry equal to its `hint.point` (the edge midpoint). `faces` is left empty.
 
 **Lowering (V for the need, A for the geometry):** targets other than Solidcraft get `snap` lowered to `sketch` (arm plus catch profile in the plane spanned by `direction` and `hook`, through `at.point`) plus `extrude{op:join, extent:{symmetric: width}}`. `draft{mode:all_walls}` is lowered to `mode:faces` with the face list worked out by Solidcraft at write time. Lowering lives in `ftree::lower`. The exporters see only the 7 core kinds. Settle the snap geometry by a volume check: native vs lowered within 0.5 % (ticket FT-7).
 
@@ -72,7 +87,7 @@ Bosses, ribs and the side-action undercut are **not** separate kinds: they are `
 | `hint.feature` | the creating feature id (from `name`; also stored as its own field so readers can query by feature) | derived |
 
 Resolution order in every target:
-1. **Solidcraft:** `name` directly (as `FacePick{face:name, pick:hint.point}`, V).
+1. **Solidcraft:** a **face** `Ref` is used directly as `FacePick{face:name, pick:hint.point}` (V). An **edge** `Ref` is not resolved by name: it maps to its `hint.point` (edge midpoint) in `Fillet.edges: Vec<Position>`, and Solidcraft re-finds the nearest edge (V; see the fillet rule in §2).
 2. **Others:** (a) narrow to the entities that `hint.feature`'s counterpart made (Fusion `ExtrudeFeature.startFaces/endFaces/sideFaces`, V; Onshape `qCreatedBy`, V; FreeCAD: faces of the feature's shape, A); (b) select by `hint.point` (Fusion `Component.findBRepUsingPoint`, V; Onshape `qContainsPoint`, V; FreeCAD: nearest face by `distToShape`, A), (c) check `hint.normal`/`surface`.
 3. **Exactly one match or stop:** each script asserts count == 1 and exits non-zero naming the `Ref` and feature id. No silent nearest guess.
 
@@ -81,6 +96,8 @@ Limits (state them, do not hide them): hints are worked out at the parameter val
 ## 5. Container layout
 
 Zip, Deflate or stored; no ZIP64, no `..`, ≤10,000 entries, no duplicate names (same rules as Solidcraft's container, V). Reuse `crates/format/src/container.rs` if its reader is generic (A; settle by reading it first in FT-4).
+
+**Checkbox:** a script part (`scripts/*`) that is written only when its target is selected in `--targets` (`--targets all` selects every one). An unselected target has no part and no `targets[]` entry. `manifest.json`, `tree.json` and `model.step` are always written.
 
 ```text
 manifest.json            required; ≤64 KiB
@@ -116,14 +133,20 @@ Staleness rule: a part whose `from_tree_sha256 != tree_sha256` is stale. `verify
 ```json
 {"schema":"ftree-tree/1","units":{"length":"mm","angle":"deg"},
  "part":{"name":"lid","material":"HDPE","pull":[0,0,1]},
- "params":[{"name":"L","expr":"180 mm","kind":"length"},{"name":"t","expr":"2 mm","kind":"length"}],
+ "params":[{"name":"L","expr":"180 mm","kind":"length"},{"name":"W","expr":"120 mm","kind":"length"},{"name":"H","expr":"12 mm","kind":"length"},{"name":"t","expr":"2 mm","kind":"length"}],
  "features":[
-  {"id":"F1","kind":"sketch","plane":"XY","entities":[{"line":{"p0":["-L/2","-W/2"],"p1":["L/2","-W/2"]}}]},
+  {"id":"F1","kind":"sketch","plane":"XY","entities":[
+    {"line":{"p0":["-L/2","-W/2"],"p1":["L/2","-W/2"]}},
+    {"line":{"p0":["L/2","-W/2"],"p1":["L/2","W/2"]}},
+    {"line":{"p0":["L/2","W/2"],"p1":["-L/2","W/2"]}},
+    {"line":{"p0":["-L/2","W/2"],"p1":["-L/2","-W/2"]}}]},
   {"id":"F2","kind":"extrude","sketch":"F1","profiles":"all","op":"new","extent":{"distance":"H"},"intent":"plate"},
   {"id":"F3","kind":"shell","remove":[{"name":"F2:bottom","hint":{"point":[0,0,0],"normal":[0,0,-1],"surface":"plane"}}],"thickness":"t","side":"inside","intent":"wall"},
   {"id":"F4","kind":"draft","mode":"all_walls","neutral":"XY","pull":[0,0,1],"angle":"1 deg"},
   {"id":"F5","kind":"snap","at":{"name":"F3:inner(F2:side:l1)","hint":{"point":[0,-44,6]}},"direction":[0,0,-1],"hook":[0,-1,0],"length":"8 mm","thickness":"1.2 mm","width":"6 mm","catch_depth":"0.8 mm","catch_length":"1.5 mm","new_body":false,"intent":"latch"}]}
 ```
+
+Skeleton defaults: a feature that omits `name` takes its `id`; one that omits `suppressed` is `false`. The skeleton above shows the F1 to F5 chain only (abridged: no ribs, bosses or patterns); `W` and `H` are defined in `params`.
 
 ## 6. Mapping per target
 
@@ -132,9 +155,9 @@ Lowered tree (7 core kinds) for all except Solidcraft. "V" = names fetched from 
 ### Solidcraft (native; V, `docs/features.md`, `document.rs`)
 | ftree | Command |
 | --- | --- |
-| params | `doc.parameter.*` (A: exact command name; settle with `solidcraft-cli commands`) |
+| params | `parameters.add` (new user parameter) and `parameters.change` (V, `docs/features.md`) |
 | sketch / extrude / revolve / fillet / shell | `sketch.create` + `sketch.*`, `solid.extrude`, `solid.revolve`, `solid.fillet`, `solid.shell` |
-| draft | `solid.draft`; `all_walls` → `PartingDraft` |
+| draft | `solid.draft`; `all_walls` → `solid.parting_draft` (V in `frames_tests.rs`; absent from `docs/features.md`) |
 | pattern | `solid.pattern.rectangular`, `solid.pattern.circular` |
 | snap | `plastic.snap_fit` (not lowered) |
 
@@ -219,5 +242,24 @@ Doc root: https://help.solidworks.com/2024/english/api/sldworksapi/ (pages load 
 1. `cargo test -p ftree` green (schema, expr, refs, container tamper, lowering).
 2. `ftree export fixtures/lid.tree.json --targets all --out lid.<ext>` then `ftree verify lid.<ext>` exits 0; flipping 1 byte in `tree.json` makes `verify` exit 1.
 3. Round trip: `ftree rebuild lid.<ext> --measure`: 1 body, volume within 0.1 % of `manifest.measure`; changing param `t` and rebuilding keeps every `Ref` resolved (no stop).
-4. FreeCAD: `freecadcmd scripts/freecad.py` writes STEP; volume within 0.5 % of `manifest.measure`.
+4. FreeCAD: `ftree extract lid.<ext> --out dir` unpacks the container; then `freecadcmd dir/scripts/freecad.py` writes STEP; volume within 0.5 % of `manifest.measure`.
 5. Fusion and Onshape: one live run each, volume within 0.5 % (Michael logs in once).
+
+## 9. Tickets
+
+| # | Title | Depends | Proving command |
+| --- | --- | --- | --- |
+| FT-1 | Lid fixture: `fixtures/lid.tree.json` (plate, shell, all-walls draft, 2 or more bosses, 2 or more ribs, fillets, 1 snap, patterns) plus expected `measure` range | none | `node scripts/ftree/check-fixture.mjs fixtures/lid.tree.json` exits 0 (lists the M1 features by `intent`) |
+| FT-2 | Schema types plus serde plus JSON Schema file for `ftree-tree/1`; reject unknown kinds | FT-1 | `cargo test -p ftree --test schema` |
+| FT-3 | Params: portable grammar, units, ordering, cycle error, evaluation through `doc::expr` | FT-2 | `cargo test -p ftree --test params` |
+| FT-4 | Container write and read: manifest, JCS canonical tree, sha256 per part, staleness, limits (reuse `crates/format` if generic) | FT-2 | `cargo test -p ftree --test container` (a tamper fixture fails) |
+| FT-5 | Solidcraft translator: tree → `scripts/solidcraft.json`; `FeatureTree::rebuild` runs it through `Engine::run_script` | FT-3 | `cargo test -p ftree --test rebuild_lid` (measure inside the FT-1 range) |
+| FT-6 | Refs: parse and print through `persistent_name`; hint worked out at write time (interior point, normal, surface); single-match check | FT-5 | `cargo test -p ftree --test refs` (changing `t` keeps all refs resolved) |
+| FT-7 | Lowering: `snap` → sketch plus extrude; `draft all_walls` → face list | FT-6 | `cargo test -p ftree --test lowering` (native vs lowered volume ≤0.5 %) |
+| FT-8 | `ftree` CLI: `export`, `verify`, `extract`, `rebuild --measure`, `--targets` checkboxes, STEP plus `native/design.sc` | FT-4, FT-5 | `cargo run -p ftree -- verify target/lid.<ext>` exits 0; tampered file exits 1 |
+| FT-9 | FreeCAD exporter plus headless run | FT-7, FT-8 | `freecadcmd target/lid/scripts/freecad.py && node scripts/ftree/compare-measure.mjs target/lid` |
+| FT-10 | Fusion exporter (golden), then one live run | FT-7, FT-8 | `cargo test -p ftree --test export_fusion` (golden); live: Michael runs the add-in once |
+| FT-11 | Onshape exporter: FeatureScript plus REST bodies (golden), then one live push | FT-7, FT-8 | `cargo test -p ftree --test export_onshape`; live: `node scripts/ftree/onshape-push.mjs` (keys from Bitwarden CLI) |
+| FT-12 | NX and SolidWorks exporters from docs (golden text, marked docs-only) | FT-7, FT-8 | `cargo test -p ftree --test export_docs_only` |
+
+FT-9 to FT-12 can run in parallel once FT-8 lands. FT-3 and FT-4 can run in parallel after FT-2.
