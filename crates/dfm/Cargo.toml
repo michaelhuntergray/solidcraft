@@ -1,0 +1,15 @@
+[package]
+name = "dfm"
+description = "Data and validation for SolidCraft design for manufacturing rules"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+url = { workspace = true }
+
