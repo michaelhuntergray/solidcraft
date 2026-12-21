@@ -1,0 +1,130 @@
+{
+  "schema": "solidcraft-mold-data/1",
+  "kind": "machine",
+  "maker": "Haitian Plastics Machinery Group Co., Ltd.",
+  "model": "MA1200III/400",
+  "variant_note": "Mars III series specification sheet JU 20190927-CV, column MA1200Ⅲ/400 with injection units A, B and C (screw 36, 40 and 45 mm); the clamping values below are one value for all three units. Not the SE variant: its sheet was not read.",
+  "attribution": {
+    "publisher": "Haitian Plastics Machinery Group Co., Ltd. / Ningbo Haitian Huayuan Machinery Co., Ltd., published by Haitian UK",
+    "note": "Machine facts (numbers and units) read from the maker's specification sheet; no text, drawing or image is copied."
+  },
+  "sources": [
+    {
+      "id": "mars3-spec",
+      "title": "Haitian Mars III Series, energy-saving servo injection molding machines, 600 - 12,000 kN, specifications (JU 20190927-CV)",
+      "url": "https://haitian.co.uk/wp-content/uploads/2021/01/MA3-600-12000.pdf",
+      "archived_url": "https://web.archive.org/web/20240808103408/https://haitian.co.uk/wp-content/uploads/2021/01/MA3-600-12000.pdf",
+      "url_note": "The maker URL now redirects to the Mars 5 page; the archived copy is the maker's PDF as served at that URL.",
+      "sha256": "19ef6469852cd33fb38ce81a8af5ea2290a657a675a47fe73e3f583ea439a992"
+    }
+  ],
+  "fields": {
+    "tie_bar_spacing": {
+      "status": "known",
+      "value": [410, 410],
+      "unit": "mm",
+      "axes": "horizontal x vertical",
+      "source": "mars3-spec",
+      "page": "PDF page 2 (printed page 2)",
+      "table": "SPECIFICATION, CLAMPING UNIT, column MA1200Ⅲ/400",
+      "evidence": "Dist. between tie bars (H×V), mm: 410×410"
+    },
+    "tie_bar_diameter": {
+      "status": "known",
+      "value": 70,
+      "unit": "mm",
+      "source": "mars3-spec",
+      "page": "PDF page 2 (printed page 2)",
+      "table": "Platen dimensions, Moving platen drawing, column MA1200Ⅲ/400",
+      "evidence": "ø70 leader on the corner tie-bar bores of the 615 x 615 platen"
+    },
+    "mold_height_min": {
+      "status": "known",
+      "value": 150,
+      "unit": "mm",
+      "source": "mars3-spec",
+      "page": "PDF page 2 (printed page 2)",
+      "table": "SPECIFICATION, CLAMPING UNIT, column MA1200Ⅲ/400",
+      "evidence": "Mold height min., mm: 150 (drawing below: 150-450)"
+    },
+    "mold_height_max": {
+      "status": "known",
+      "value": 450,
+      "unit": "mm",
+      "source": "mars3-spec",
+      "page": "PDF page 2 (printed page 2)",
+      "table": "SPECIFICATION, CLAMPING UNIT, column MA1200Ⅲ/400",
+      "evidence": "Mold height max., mm: 450 (drawing below: 150-450)"
+    },
+    "platen_size": {
+      "status": "known",
+      "value": [615, 615],
+      "unit": "mm",
+      "axes": "horizontal x vertical",
+      "source": "mars3-spec",
+      "page": "PDF page 2 (printed page 2)",
+      "table": "Platen dimensions, Moving platen drawing, column MA1200Ⅲ/400",
+      "evidence": "Overall dimensions 615 (horizontal) and 615 (vertical); mounting holes 32XM16 L35"
+    },
+    "opening_stroke": {
+      "status": "known",
+      "value": 360,
+      "unit": "mm",
+      "source": "mars3-spec",
+      "page": "PDF page 2 (printed page 2)",
+      "table": "SPECIFICATION, CLAMPING UNIT, column MA1200Ⅲ/400",
+      "evidence": "Mold opening stroke, mm: 360"
+    },
+    "ejector_stroke": {
+      "status": "known",
+      "value": 120,
+      "unit": "mm",
+      "source": "mars3-spec",
+      "page": "PDF page 2 (printed page 2)",
+      "table": "SPECIFICATION, CLAMPING UNIT, column MA1200Ⅲ/400",
+      "evidence": "Ejector stroke, mm: 120"
+    },
+    "ejector_force": {
+      "status": "known",
+      "value": 33,
+      "unit": "kN",
+      "source": "mars3-spec",
+      "page": "PDF page 2 (printed page 2)",
+      "table": "SPECIFICATION, CLAMPING UNIT, column MA1200Ⅲ/400",
+      "evidence": "Ejector tonnage, kN: 33"
+    },
+    "ejector_hole_diameter": {
+      "status": "known",
+      "value": 28,
+      "unit": "mm",
+      "count": 4,
+      "source": "mars3-spec",
+      "page": "PDF page 2 (printed page 2)",
+      "table": "Platen dimensions, Moving platen drawing, column MA1200Ⅲ/400",
+      "evidence": "Callout 4-ø28 on the moving platen; centre bore ø100"
+    },
+    "ejector_pattern": {
+      "status": "unknown",
+      "note": "The moving platen drawing shows a 4-ø28 callout, a centre ø100 bore and 200 mm dimensions, but at the sheet's scale it does not tie the 200 mm dimensions to the ø28 holes without doubt.",
+      "obtain": "Get the MA1200III/400 moving platen drawing (ejector hole positions) from Haitian's machine documentation, the operator manual or the drawing supplied with the machine, and read the ø28 hole centres; do not scale the brochure drawing."
+    },
+    "nozzle_radius": {
+      "status": "known",
+      "value": 10,
+      "unit": "mm",
+      "source": "mars3-spec",
+      "page": "PDF page 2 (printed page 2)",
+      "table": "Platen dimensions, Mounting hole for robot/sprue picker, top view from fixed platen, column MA1200Ⅲ/400",
+      "evidence": "Nozzle tip callout SR10"
+    },
+    "locating_ring_diameter": {
+      "status": "known",
+      "value": 100,
+      "unit": "mm",
+      "source": "mars3-spec",
+      "page": "PDF page 2 (printed page 2)",
+      "table": "Platen dimensions, Mounting hole for robot/sprue picker, top view from fixed platen, column MA1200Ⅲ/400",
+      "evidence": "Fixed platen locating bore Ø100 (tolerance not stated)"
+    }
+  }
+}
