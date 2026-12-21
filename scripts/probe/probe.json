@@ -1,0 +1,14 @@
+{
+  "draft": {
+    "result": "yes",
+    "command": "solid.draft"
+  },
+  "fillet": {
+    "result": "yes",
+    "command": "solid.fillet"
+  },
+  "undercut": {
+    "result": "yes",
+    "command": "batch side undercut"
+  }
+}
