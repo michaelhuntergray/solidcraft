@@ -1,0 +1,28 @@
+use judge::Outcome;
+use std::process::ExitCode;
+
+mod table;
+
+#[total]
+fn code(value: Outcome) -> u8 {
+    match value {
+        Outcome::Pass => 0,
+        Outcome::Warn => 1,
+        Outcome::Fail => 2,
+        Outcome::NotChecked => 3,
+    }
+}
+
+#[unconfined]
+fn expect(row: u32, got: Outcome, want: Outcome) -> bool {
+    let equal = code(got) == code(want);
+    if !equal { println!("FAIL row {}", row); }
+    equal
+}
+
+#[unconfined]
+fn main() -> ExitCode {
+    let all = table::run();
+    println!("{} vectors, {}", table::COUNT, if all { "all pass" } else { "FAILURES" });
+    ExitCode::from(if all { 0 } else { 1 })
+}
