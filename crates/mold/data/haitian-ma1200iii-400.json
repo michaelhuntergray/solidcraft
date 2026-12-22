@@ -93,20 +93,24 @@
       "table": "SPECIFICATION, CLAMPING UNIT, column MA1200Ⅲ/400",
       "evidence": "Ejector tonnage, kN: 33"
     },
-    "ejector_hole_diameter": {
+    "moving_platen_holes": {
       "status": "known",
-      "value": 28,
+      "value": {"count": 4, "diameter": 28, "spacing_horizontal": 200, "spacing_vertical": 200},
       "unit": "mm",
-      "count": 4,
       "source": "mars3-spec",
       "page": "PDF page 2 (printed page 2)",
       "table": "Platen dimensions, Moving platen drawing, column MA1200Ⅲ/400",
-      "evidence": "Callout 4-ø28 on the moving platen; centre bore ø100"
+      "evidence": "Callout 4-ø28: one hole on each side of the centre on both centre lines, 200 apart horizontally and 200 apart vertically; the sheet does not say what the holes are for"
+    },
+    "ejector_hole_diameter": {
+      "status": "unknown",
+      "note": "The moving platen drawing has a 4-ø28 callout (see moving_platen_holes), but no text on the sheet says that these are the ejector (knockout) holes.",
+      "obtain": "Confirm in the MA1200III/400 operator manual or the platen drawing supplied with the machine which holes the ejector rods use, and read their diameter."
     },
     "ejector_pattern": {
       "status": "unknown",
-      "note": "The moving platen drawing shows a 4-ø28 callout, a centre ø100 bore and 200 mm dimensions, but at the sheet's scale it does not tie the 200 mm dimensions to the ø28 holes without doubt.",
-      "obtain": "Get the MA1200III/400 moving platen drawing (ejector hole positions) from Haitian's machine documentation, the operator manual or the drawing supplied with the machine, and read the ø28 hole centres; do not scale the brochure drawing."
+      "note": "The sheet labels no hole as an ejector hole and does not say whether the centre position (ø100 bore) has an ejector rod.",
+      "obtain": "Get the MA1200III/400 ejector layout from Haitian (operator manual or the platen drawing supplied with the machine): which holes take ejector rods, their centres, and whether there is a centre rod."
     },
     "nozzle_radius": {
       "status": "known",
@@ -124,7 +128,7 @@
       "source": "mars3-spec",
       "page": "PDF page 2 (printed page 2)",
       "table": "Platen dimensions, Mounting hole for robot/sprue picker, top view from fixed platen, column MA1200Ⅲ/400",
-      "evidence": "Fixed platen locating bore Ø100 (tolerance not stated)"
+      "evidence": "Ø100 bore at the fixed platen centre, around the nozzle; the sheet does not print the words locating ring and states no tolerance"
     }
   }
 }

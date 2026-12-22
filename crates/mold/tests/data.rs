@@ -17,6 +17,7 @@ const MACHINE_FIELDS: &[&str] = &[
     "opening_stroke",
     "ejector_stroke",
     "ejector_force",
+    "moving_platen_holes",
     "ejector_hole_diameter",
     "ejector_pattern",
     "nozzle_radius",
@@ -150,6 +151,11 @@ fn haitian_values_match_the_maker_table_and_units() {
     assert_eq!(known(&doc, "nozzle_radius"), (serde_json::json!(10), "mm".into()));
     assert_eq!(known(&doc, "locating_ring_diameter"), (serde_json::json!(100), "mm".into()));
     assert_eq!(known(&doc, "ejector_force"), (serde_json::json!(33), "kN".into()));
+    let holes = serde_json::json!({"count": 4, "diameter": 28, "spacing_horizontal": 200, "spacing_vertical": 200});
+    assert_eq!(known(&doc, "moving_platen_holes"), (holes, "mm".into()));
+    // The sheet labels no hole as an ejector hole, so neither field may claim one.
+    assert_eq!(fields(&doc)["ejector_pattern"]["status"], "unknown");
+    assert_eq!(fields(&doc)["ejector_hole_diameter"]["status"], "unknown");
 }
 
 #[test]

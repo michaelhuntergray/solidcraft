@@ -90,7 +90,7 @@
     },
     "stocked_sizes": {
       "status": "unknown",
-      "note": "XPress is a delivery promise (same or next day shipment, 58,000 combinations; plates 5 7/8 in thick and over may take longer), not a statement of stock on hand.",
+      "note": "XPress is a delivery promise (same or next day shipment, 58,000 configurations; plates 5 7/8 in thick and over may take longer), not a statement of stock on hand.",
       "obtain": "Check each size's stock and price in the DME eStore (store.dme.net, XPress A-Series configurator, which the catalog says shows live stock) on the day of ordering, and record the date; the catalog and the XPress sheet give no stock count."
     },
     "plate_thicknesses": {
@@ -132,8 +132,8 @@
     },
     "ejector_pattern": {
       "status": "unknown",
-      "note": "The layout drawings (pages 34 to 76, one per size) carry the ejector housing and plate dimensions, but their text extract does not label a knockout hole size or position.",
-      "obtain": "Read the knockout hole in the bottom clamp plate from the layout drawing for the chosen size (catalog pages 34 to 76, e.g. 1012 on page 37) at full resolution, or download that size's XPress 3D CAD model from dme.net/xpresscad and measure it."
+      "note": "No knockout hole pattern was found for the standard base: the 1012 layout drawing (page 37) labels none, and the catalog lists Knock Out Holes as an added 2.0 Plus service (page 77). The other layout drawings were not checked one by one.",
+      "obtain": "Get the press ejector layout first (see the machine file), then order the knockout holes to match it as an added machining service, and check them on the supplier drawing for the chosen size."
     }
   }
 }
