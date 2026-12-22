@@ -2606,6 +2606,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ftree"
+version = "0.68.0"
+dependencies = [
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "funty"
 version = "2.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -1,0 +1,1163 @@
+{
+  "$defs": {
+    "AngleUnit": {
+      "description": "Angle unit allowed at tree level and in expressions.",
+      "enum": [
+        "deg",
+        "rad"
+      ],
+      "type": "string"
+    },
+    "Arc": {
+      "additionalProperties": false,
+      "description": "An `arc` shape.",
+      "properties": {
+        "c": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "ccw": {
+          "type": "boolean"
+        },
+        "p0": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "p1": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "c",
+        "p0",
+        "p1",
+        "ccw"
+      ],
+      "type": "object"
+    },
+    "Axis": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StandardAxis"
+        },
+        {
+          "$ref": "#/$defs/SketchLineAxis"
+        },
+        {
+          "$ref": "#/$defs/Ref"
+        }
+      ],
+      "description": "A revolve or pattern axis: a standard axis, a sketch line, or an edge reference."
+    },
+    "Circle": {
+      "additionalProperties": false,
+      "description": "A `circle` shape.",
+      "properties": {
+        "c": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "r": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "c",
+        "r"
+      ],
+      "type": "object"
+    },
+    "CircularPattern": {
+      "additionalProperties": false,
+      "description": "A circular pattern.",
+      "properties": {
+        "angle": {
+          "type": "string"
+        },
+        "axis": {
+          "$ref": "#/$defs/Axis"
+        },
+        "equal": {
+          "type": "boolean"
+        },
+        "n": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "axis",
+        "n",
+        "angle",
+        "equal"
+      ],
+      "type": "object"
+    },
+    "DistanceExtent": {
+      "additionalProperties": false,
+      "description": "Extrude by a distance.",
+      "properties": {
+        "distance": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "distance"
+      ],
+      "type": "object"
+    },
+    "DraftMode": {
+      "description": "How a draft selects its faces.",
+      "enum": [
+        "faces",
+        "all_walls"
+      ],
+      "type": "string"
+    },
+    "Entity": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EntityLine"
+        },
+        {
+          "$ref": "#/$defs/EntityArc"
+        },
+        {
+          "$ref": "#/$defs/EntityCircle"
+        },
+        {
+          "$ref": "#/$defs/EntityPoint"
+        }
+      ],
+      "description": "One sketch entity. The kind wrapper is the outer object key (`line`, `arc`, `circle`, `point`).\n`construction` is an optional sibling flag (chosen shape; the fixture has no example)."
+    },
+    "EntityArc": {
+      "additionalProperties": false,
+      "description": "An `arc` entity.",
+      "properties": {
+        "arc": {
+          "$ref": "#/$defs/Arc"
+        },
+        "construction": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "arc"
+      ],
+      "type": "object"
+    },
+    "EntityCircle": {
+      "additionalProperties": false,
+      "description": "A `circle` entity.",
+      "properties": {
+        "circle": {
+          "$ref": "#/$defs/Circle"
+        },
+        "construction": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "circle"
+      ],
+      "type": "object"
+    },
+    "EntityLine": {
+      "additionalProperties": false,
+      "description": "A `line` entity.",
+      "properties": {
+        "construction": {
+          "type": "boolean"
+        },
+        "line": {
+          "$ref": "#/$defs/Line"
+        }
+      },
+      "required": [
+        "line"
+      ],
+      "type": "object"
+    },
+    "EntityPoint": {
+      "additionalProperties": false,
+      "description": "A `point` entity.",
+      "properties": {
+        "construction": {
+          "type": "boolean"
+        },
+        "point": {
+          "$ref": "#/$defs/Point"
+        }
+      },
+      "required": [
+        "point"
+      ],
+      "type": "object"
+    },
+    "Extent": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DistanceExtent"
+        },
+        {
+          "$ref": "#/$defs/SymmetricExtent"
+        },
+        {
+          "$ref": "#/$defs/TwoSidesExtent"
+        },
+        {
+          "$ref": "#/$defs/ThroughAll"
+        },
+        {
+          "$ref": "#/$defs/ToFaceExtent"
+        }
+      ],
+      "description": "An extrude extent."
+    },
+    "FacePlane": {
+      "additionalProperties": false,
+      "description": "A plane on a face of an earlier feature.",
+      "properties": {
+        "face": {
+          "$ref": "#/$defs/Ref"
+        },
+        "offset": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "face",
+        "offset"
+      ],
+      "type": "object"
+    },
+    "FeatureJson": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "constraints": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "entities": {
+              "items": {
+                "$ref": "#/$defs/Entity"
+              },
+              "type": "array"
+            },
+            "id": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "intent": {
+              "$ref": "#/$defs/Intent"
+            },
+            "kind": {
+              "const": "sketch",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "parent": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "plane": {
+              "$ref": "#/$defs/Plane"
+            },
+            "suppressed": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "plane",
+            "entities"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "extent": {
+              "$ref": "#/$defs/Extent"
+            },
+            "flip": {
+              "type": "boolean"
+            },
+            "id": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "intent": {
+              "$ref": "#/$defs/Intent"
+            },
+            "kind": {
+              "const": "extrude",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "op": {
+              "$ref": "#/$defs/Op"
+            },
+            "parent": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "profiles": {
+              "$ref": "#/$defs/Profiles"
+            },
+            "sketch": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "suppressed": {
+              "type": "boolean"
+            },
+            "taper": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "sketch",
+            "profiles",
+            "op",
+            "extent"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "angle": {
+              "default": "360 deg",
+              "type": "string"
+            },
+            "axis": {
+              "$ref": "#/$defs/Axis"
+            },
+            "id": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "intent": {
+              "$ref": "#/$defs/Intent"
+            },
+            "kind": {
+              "const": "revolve",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "op": {
+              "$ref": "#/$defs/Op"
+            },
+            "parent": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "profiles": {
+              "$ref": "#/$defs/Profiles"
+            },
+            "sketch": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "suppressed": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "sketch",
+            "profiles",
+            "axis",
+            "op"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "edges": {
+              "items": {
+                "$ref": "#/$defs/Ref"
+              },
+              "type": "array"
+            },
+            "id": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "intent": {
+              "$ref": "#/$defs/Intent"
+            },
+            "kind": {
+              "const": "fillet",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "parent": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "radius": {
+              "type": "string"
+            },
+            "suppressed": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "edges",
+            "radius"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "angle": {
+              "type": "string"
+            },
+            "exclude": {
+              "items": {
+                "$ref": "#/$defs/Ref"
+              },
+              "type": "array"
+            },
+            "faces": {
+              "items": {
+                "$ref": "#/$defs/Ref"
+              },
+              "type": "array"
+            },
+            "id": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "intent": {
+              "$ref": "#/$defs/Intent"
+            },
+            "kind": {
+              "const": "draft",
+              "type": "string"
+            },
+            "mode": {
+              "$ref": "#/$defs/DraftMode"
+            },
+            "name": {
+              "type": "string"
+            },
+            "neutral": {
+              "$ref": "#/$defs/NeutralPlane"
+            },
+            "parent": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "pull": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "suppressed": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "mode",
+            "neutral",
+            "pull",
+            "angle"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "intent": {
+              "$ref": "#/$defs/Intent"
+            },
+            "kind": {
+              "const": "shell",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "parent": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "remove": {
+              "items": {
+                "$ref": "#/$defs/Ref"
+              },
+              "type": "array"
+            },
+            "side": {
+              "$ref": "#/$defs/ShellSide"
+            },
+            "suppressed": {
+              "type": "boolean"
+            },
+            "thickness": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "remove",
+            "thickness",
+            "side"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "circular": {
+              "$ref": "#/$defs/CircularPattern"
+            },
+            "id": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "intent": {
+              "$ref": "#/$defs/Intent"
+            },
+            "kind": {
+              "const": "pattern",
+              "type": "string"
+            },
+            "linear": {
+              "$ref": "#/$defs/LinearPattern"
+            },
+            "name": {
+              "type": "string"
+            },
+            "parent": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "seeds": {
+              "items": {
+                "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+                "pattern": "^F[1-9][0-9]*$",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "skip": {
+              "items": {
+                "maximum": 4294967295,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "suppressed": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "seeds"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "$ref": "#/$defs/Ref"
+            },
+            "base_height": {
+              "type": "string"
+            },
+            "body": {
+              "type": "string"
+            },
+            "catch_depth": {
+              "type": "string"
+            },
+            "catch_length": {
+              "type": "string"
+            },
+            "direction": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "hook": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "id": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "intent": {
+              "$ref": "#/$defs/Intent"
+            },
+            "kind": {
+              "const": "snap",
+              "type": "string"
+            },
+            "length": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "new_body": {
+              "type": "boolean"
+            },
+            "parent": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "suppressed": {
+              "type": "boolean"
+            },
+            "thickness": {
+              "type": "string"
+            },
+            "width": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "at",
+            "direction",
+            "hook",
+            "length",
+            "thickness",
+            "width",
+            "catch_depth",
+            "catch_length",
+            "new_body"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Intent": {
+      "description": "Optional `crates/dfm` intent tag on a feature.",
+      "enum": [
+        "wall",
+        "boss",
+        "rib",
+        "latch",
+        "plate",
+        "cosmetic"
+      ],
+      "type": "string"
+    },
+    "LengthUnit": {
+      "description": "Length unit allowed at tree level and in expressions.",
+      "enum": [
+        "mm",
+        "cm",
+        "m",
+        "in"
+      ],
+      "type": "string"
+    },
+    "Line": {
+      "additionalProperties": false,
+      "description": "A `line` shape.",
+      "properties": {
+        "p0": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "p1": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "p0",
+        "p1"
+      ],
+      "type": "object"
+    },
+    "LinearPattern": {
+      "additionalProperties": false,
+      "description": "A rectangular pattern.",
+      "properties": {
+        "d1": {
+          "type": "string"
+        },
+        "d2": {
+          "type": "string"
+        },
+        "dir1": {
+          "$ref": "#/$defs/Axis"
+        },
+        "dir2": {
+          "$ref": "#/$defs/Axis"
+        },
+        "n1": {
+          "type": "string"
+        },
+        "n2": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "dir1",
+        "n1",
+        "d1"
+      ],
+      "type": "object"
+    },
+    "NeutralPlane": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StandardPlane"
+        },
+        {
+          "$ref": "#/$defs/Ref"
+        }
+      ],
+      "description": "A draft neutral plane: a standard plane or a face reference."
+    },
+    "Op": {
+      "description": "The boolean operation of an extrude or revolve.",
+      "enum": [
+        "new",
+        "join",
+        "cut",
+        "intersect"
+      ],
+      "type": "string"
+    },
+    "Param": {
+      "additionalProperties": false,
+      "description": "A named parameter in `tree.json`.",
+      "properties": {
+        "comment": {
+          "type": "string"
+        },
+        "expr": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ParamKind"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "expr",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "ParamKind": {
+      "description": "The slot kind of a named parameter.",
+      "enum": [
+        "length",
+        "angle",
+        "count",
+        "ratio"
+      ],
+      "type": "string"
+    },
+    "Part": {
+      "additionalProperties": false,
+      "description": "The part metadata in `tree.json`.",
+      "properties": {
+        "material": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "pull": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "material",
+        "pull"
+      ],
+      "type": "object"
+    },
+    "Plane": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StandardPlane"
+        },
+        {
+          "$ref": "#/$defs/FacePlane"
+        }
+      ],
+      "description": "A sketch plane: a standard plane, or a face reference with an offset."
+    },
+    "Point": {
+      "additionalProperties": false,
+      "description": "A `point` shape.",
+      "properties": {
+        "p": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "p"
+      ],
+      "type": "object"
+    },
+    "Profiles": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProfilesAll"
+        },
+        {
+          "items": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "Which profiles of the sketch a feature uses."
+    },
+    "ProfilesAll": {
+      "description": "The `\"all\"` profile selector.",
+      "enum": [
+        "all"
+      ],
+      "type": "string"
+    },
+    "Ref": {
+      "additionalProperties": false,
+      "description": "A topological reference: the persistent name plus the geometric hint.",
+      "properties": {
+        "hint": {
+          "$ref": "#/$defs/RefHint"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "hint"
+      ],
+      "type": "object"
+    },
+    "RefHint": {
+      "additionalProperties": false,
+      "description": "The geometric hint stored beside every reference name.",
+      "properties": {
+        "feature": {
+          "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+          "pattern": "^F[1-9][0-9]*$",
+          "type": "string"
+        },
+        "normal": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "point": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "surface": {
+          "$ref": "#/$defs/Surface"
+        },
+        "tangent": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        }
+      },
+      "required": [
+        "point"
+      ],
+      "type": "object"
+    },
+    "SchemaVersion": {
+      "description": "The `schema` field of `tree.json`: the format version tag.",
+      "enum": [
+        "ftree-tree/1"
+      ],
+      "type": "string"
+    },
+    "ShellSide": {
+      "description": "Which side of the faces a shell keeps.",
+      "enum": [
+        "inside",
+        "outside",
+        "both"
+      ],
+      "type": "string"
+    },
+    "SketchLineAxis": {
+      "additionalProperties": false,
+      "description": "A sketch line axis (`{sketch, entity}`).",
+      "properties": {
+        "entity": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sketch": {
+          "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
+          "pattern": "^F[1-9][0-9]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sketch",
+        "entity"
+      ],
+      "type": "object"
+    },
+    "StandardAxis": {
+      "description": "The standard coordinate axes.",
+      "enum": [
+        "X",
+        "Y",
+        "Z"
+      ],
+      "type": "string"
+    },
+    "StandardPlane": {
+      "description": "The standard work planes.",
+      "enum": [
+        "XY",
+        "XZ",
+        "YZ"
+      ],
+      "type": "string"
+    },
+    "Surface": {
+      "description": "The surface kind recorded in a reference hint.",
+      "enum": [
+        "plane",
+        "cylinder",
+        "cone",
+        "sphere",
+        "torus",
+        "bspline",
+        "line",
+        "circle"
+      ],
+      "type": "string"
+    },
+    "SymmetricExtent": {
+      "additionalProperties": false,
+      "description": "Extrude symmetrically by a distance.",
+      "properties": {
+        "symmetric": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "symmetric"
+      ],
+      "type": "object"
+    },
+    "ThroughAll": {
+      "description": "The `through_all` extent literal.",
+      "enum": [
+        "through_all"
+      ],
+      "type": "string"
+    },
+    "ToFaceExtent": {
+      "additionalProperties": false,
+      "description": "Extrude up to a face reference.",
+      "properties": {
+        "to_face": {
+          "$ref": "#/$defs/Ref"
+        }
+      },
+      "required": [
+        "to_face"
+      ],
+      "type": "object"
+    },
+    "TwoSidesExtent": {
+      "additionalProperties": false,
+      "description": "Extrude both ways by two distances.",
+      "properties": {
+        "two_sides": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "two_sides"
+      ],
+      "type": "object"
+    },
+    "Units": {
+      "additionalProperties": false,
+      "description": "Tree-level default units for bare numbers.",
+      "properties": {
+        "angle": {
+          "$ref": "#/$defs/AngleUnit"
+        },
+        "length": {
+          "$ref": "#/$defs/LengthUnit"
+        }
+      },
+      "required": [
+        "length",
+        "angle"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "features": {
+      "items": {
+        "$ref": "#/$defs/FeatureJson"
+      },
+      "type": "array"
+    },
+    "params": {
+      "items": {
+        "$ref": "#/$defs/Param"
+      },
+      "type": "array"
+    },
+    "part": {
+      "$ref": "#/$defs/Part"
+    },
+    "schema": {
+      "$ref": "#/$defs/SchemaVersion"
+    },
+    "units": {
+      "$ref": "#/$defs/Units",
+      "default": {
+        "angle": "deg",
+        "length": "mm"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "part",
+    "params",
+    "features"
+  ],
+  "title": "ftree-tree/1",
+  "type": "object"
+}
