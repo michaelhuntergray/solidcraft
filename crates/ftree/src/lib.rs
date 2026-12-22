@@ -11,7 +11,7 @@ mod container;
 mod types;
 mod wire;
 
-pub use container::{Container, Manifest, Measure, Scripts, read, write};
+pub use container::{Container, Generator, Manifest, ManifestPart, Measure, Role, Scripts, Status, Target, read, write};
 
 pub use types::*;
 
