@@ -2612,6 +2612,7 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "solidcraft-doc",
 ]
 
 [[package]]

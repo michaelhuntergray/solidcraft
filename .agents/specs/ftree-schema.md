@@ -65,11 +65,12 @@ Bosses, ribs and the side-action undercut are **not** separate kinds: they are `
 
 | Rule | Value |
 | --- | --- |
-| Names | `[A-Za-z_][A-Za-z0-9_]*`, unique; reserved: target keywords (`pi`, `e`, `PI`) |
-| Kinds | `length`, `angle`, `count` (integer), `ratio` (no unit) |
+| Names | `[A-Za-z_][A-Za-z0-9_]*`, unique; reserved: target keywords (`pi`, `e`, `PI`), every `doc::expr` unit name (`mm`, `cm`, `m`, `um`, `µm`, `μm`, `in`, `inch`, `ft`, `yd`, `km`, `mil`, `nm`, `deg`, `rad`, `g`, `kg`, `lb`, `ml`, `mm³`, `cm³`, `m³`, `in³`, `ft³`, `mm²`, `cm²`, `m²`, `in²`, `ft²`; `crates/doc/src/expr.rs` `UNITS`) and every `doc::expr` function name (`sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sqrt`, `abs`, `min`, `max`, `floor`, `ceil`, `round`, `if`, `lt`, `le`, `gt`, `ge`, `eq`, `ne`, `exp`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`, `ln`, `log`, `log10`, `sign`, `hypot`, `pow`, `trunc`, `mod`; `FUNCTIONS`) |
+| Kinds | `length`, `angle`, `count` (integer, 0 to 1000000 inclusive), `ratio` (no unit) |
 | Default units | `units: {length: "mm", angle: "deg"}` at tree level; a bare number takes the default of its slot's kind (same rule as `expr.rs`, V) |
 | Units allowed in text | `mm`, `cm`, `m`, `in`, `deg`, `rad` |
-| Portable grammar (the subset every target accepts) | numbers, units, names, `+ - * /`, `^`, parentheses, unary minus, `sqrt abs min max sin cos tan`. No `atan2` and no conditionals. `atan2` is left out because it needs both arguments in the same unit (V: `expr.rs` rejects `atan2(1 mm, 1 deg)`) and its availability, argument order and angle unit are not checked for the other targets (A); M1 needs none. (Solidcraft itself accepts `,` and also `;` as the argument separator, V: `expr.rs` maps `;` to `,`, so the separator is not the reason.) A writer rejects anything outside it (error names the param). |
+| Portable grammar (the subset every target accepts) | numbers, units on numbers, names, `+ - * /`, `^`, parentheses, unary minus, `sqrt abs min max sin cos tan`. No `atan2` and no conditionals. `atan2` is left out because it needs both arguments in the same unit (V: `expr.rs` rejects `atan2(1 mm, 1 deg)`) and its availability, argument order and angle unit are not checked for the other targets (A); M1 needs none. (Solidcraft itself accepts `,` and also `;` as the argument separator, V: `expr.rs` maps `;` to `,`, so the separator is not the reason.) A writer rejects anything outside it (error names the param). |
+| Expression reading (pinned to `doc::expr`; targets must match) | A unit binds to the number before it and keeps its own `^` power (`3 mm^2` = 3 mm², `sqrt(4 mm^2)` = 2 mm, `2^3 mm` = 8 mm); a fraction before a unit is part of that value (`1/2 in` = 0.5 in = 12.7 mm, `1 in / 1/2 in` = 2); `^` is right-associative (`2^3^2` = 512) and unary minus is looser than `^` (`-2^2` = -4) |
 | Evaluation | `ftree` delegates to `doc::expr` (V that it exists; A that its API can be called without a whole `Document`; settle by reading `expr.rs` past line 60) |
 | Order | a param may name only earlier params; cycles are a write error |
 | Feature fields | expressions may name params; literals are allowed |
