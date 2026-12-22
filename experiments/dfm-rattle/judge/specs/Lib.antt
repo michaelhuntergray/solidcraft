@@ -1,0 +1,52 @@
+from RattleGenerated.Prelude use Bool, Option, None, Some, false, true, ℕ, ltb, leb, cond, ◌&&◌, ◌||◌, ◌*◌
+from Rattle.judge.types use Outcome
+
+abbrev pub has_bound : Option ℕ → Option ℕ → Bool
+has_bound None None = false
+has_bound _ _ = true
+
+abbrev pub ordered : Option ℕ → Option ℕ → Bool
+ordered (Some low) (Some high) = leb low high
+ordered _ _ = true
+
+abbrev pub below : ℕ → Option ℕ → Bool
+below value (Some low) = ltb value low
+below _ None = false
+
+abbrev pub above : ℕ → Option ℕ → Bool
+above value (Some high) = ltb high value
+above _ None = false
+
+abbrev pub classify : Bool → Bool → Outcome
+classify false _ = Outcome.Pass
+classify true true = Outcome.Fail
+classify true false = Outcome.Warn
+
+abbrev pub expected : Option ℕ → Option ℕ → Option ℕ → Bool → Outcome
+expected None _ _ _ = Outcome.NotChecked
+expected (Some value) min max binding =
+  cond (has_bound min max && ordered min max)
+    (classify (below value min || above value max) binding) Outcome.NotChecked
+
+abbrev pub below_ratio : ℕ → ℕ → Option ℕ → Bool
+below_ratio part whole (Some low) = ltb (part * 1000) (low * whole)
+below_ratio _ _ None = false
+
+abbrev pub above_ratio : ℕ → ℕ → Option ℕ → Bool
+above_ratio part whole (Some high) = ltb (high * whole) (part * 1000)
+above_ratio _ _ None = false
+
+abbrev pub expected_ratio : Option ℕ → Option ℕ → Option ℕ → Option ℕ → Bool → Outcome
+expected_ratio (Some part) (Some whole) min max binding =
+  cond (ltb 0 whole && has_bound min max && ordered min max)
+    (classify (below_ratio part whole min || above_ratio part whole max) binding) Outcome.NotChecked
+expected_ratio _ _ _ _ _ = Outcome.NotChecked
+
+abbrev pub worse : Outcome → Outcome → Outcome
+worse Outcome.Fail _ = Outcome.Fail
+worse _ Outcome.Fail = Outcome.Fail
+worse Outcome.NotChecked _ = Outcome.NotChecked
+worse _ Outcome.NotChecked = Outcome.NotChecked
+worse Outcome.Warn _ = Outcome.Warn
+worse _ Outcome.Warn = Outcome.Warn
+worse _ _ = Outcome.Pass

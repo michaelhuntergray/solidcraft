@@ -1,0 +1,69 @@
+#![targets("x86_64-linux")]
+
+#[derive(Clone, Copy)]
+pub enum Outcome { Pass, Warn, Fail, NotChecked }
+
+#[derive(Clone, Copy)]
+pub struct Limit { pub min: Option<u32>, pub max: Option<u32>, pub binding: bool }
+
+#[total]
+pub fn judge(measured: Option<u32>, limit: Limit) -> Outcome
+    ensures pass { result ≡ types.Outcome.Pass ↔ specs.expected measured limit.min limit.max limit.binding ≡ types.Outcome.Pass }
+    ensures warn { result ≡ types.Outcome.Warn ↔ specs.expected measured limit.min limit.max limit.binding ≡ types.Outcome.Warn }
+    ensures fail { result ≡ types.Outcome.Fail ↔ specs.expected measured limit.min limit.max limit.binding ≡ types.Outcome.Fail }
+    ensures unchecked { result ≡ types.Outcome.NotChecked ↔ specs.expected measured limit.min limit.max limit.binding ≡ types.Outcome.NotChecked }
+{
+    match measured {
+        None => Outcome::NotChecked,
+        Some(value) => match (limit.min, limit.max) {
+            (None, None) => Outcome::NotChecked,
+            (Some(low), Some(high)) if low > high => Outcome::NotChecked,
+            (min, max) => {
+                let below = match min { Some(low) => value < low, None => false };
+                let above = match max { Some(high) => value > high, None => false };
+                if below || above {
+                    if limit.binding { Outcome::Fail } else { Outcome::Warn }
+                } else { Outcome::Pass }
+            },
+        },
+    }
+}
+
+#[total]
+pub fn judge_ratio(part: Option<u32>, whole: Option<u32>, permille: Limit) -> Outcome
+    ensures pass { result ≡ types.Outcome.Pass ↔ specs.expected_ratio part whole permille.min permille.max permille.binding ≡ types.Outcome.Pass }
+    ensures warn { result ≡ types.Outcome.Warn ↔ specs.expected_ratio part whole permille.min permille.max permille.binding ≡ types.Outcome.Warn }
+    ensures fail { result ≡ types.Outcome.Fail ↔ specs.expected_ratio part whole permille.min permille.max permille.binding ≡ types.Outcome.Fail }
+    ensures unchecked { result ≡ types.Outcome.NotChecked ↔ specs.expected_ratio part whole permille.min permille.max permille.binding ≡ types.Outcome.NotChecked }
+{
+    match (part, whole) {
+        (Some(p), Some(w)) if w > 0 => match (permille.min, permille.max) {
+            (None, None) => Outcome::NotChecked,
+            (Some(low), Some(high)) if low > high => Outcome::NotChecked,
+            (min, max) => {
+                let scaled = (p as u64) * 1000;
+                let below = match min { Some(low) => scaled < (low as u64) * (w as u64), None => false };
+                let above = match max { Some(high) => scaled > (high as u64) * (w as u64), None => false };
+                if below || above {
+                    if permille.binding { Outcome::Fail } else { Outcome::Warn }
+                } else { Outcome::Pass }
+            },
+        },
+        _ => Outcome::NotChecked,
+    }
+}
+
+#[total]
+pub fn worst(a: Outcome, b: Outcome) -> Outcome
+    ensures pass { result ≡ types.Outcome.Pass ↔ specs.worse a b ≡ types.Outcome.Pass }
+    ensures warn { result ≡ types.Outcome.Warn ↔ specs.worse a b ≡ types.Outcome.Warn }
+    ensures fail { result ≡ types.Outcome.Fail ↔ specs.worse a b ≡ types.Outcome.Fail }
+    ensures unchecked { result ≡ types.Outcome.NotChecked ↔ specs.worse a b ≡ types.Outcome.NotChecked }
+{
+    match (a, b) {
+        (Outcome::Fail, _) | (_, Outcome::Fail) => Outcome::Fail,
+        (Outcome::NotChecked, _) | (_, Outcome::NotChecked) => Outcome::NotChecked,
+        (Outcome::Warn, _) | (_, Outcome::Warn) => Outcome::Warn,
+        _ => Outcome::Pass,
+    }
+}
