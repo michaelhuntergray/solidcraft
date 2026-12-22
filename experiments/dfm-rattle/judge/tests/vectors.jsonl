@@ -74,3 +74,17 @@
 {"op":"worst","a":"Fail","b":"Fail","expect":"Fail"}
 {"op":"judge_ratio","part":10,"whole":null,"limit":{"min":1000,"max":null,"binding":true},"expect":"NotChecked"}
 {"op":"judge_ratio","part":10,"whole":null,"limit":{"min":1000,"max":null,"binding":false},"expect":"NotChecked"}
+{"op":"judge_ratio","part":10,"whole":0,"limit":{"min":null,"max":1000,"binding":true},"expect":"NotChecked"}
+{"op":"judge_ratio","part":1,"whole":3,"limit":{"min":null,"max":333,"binding":true},"expect":"Fail"}
+{"op":"judge_ratio","part":4294967295,"whole":4294967295,"limit":{"min":1000,"max":4294967295,"binding":true},"expect":"Pass"}
+{"op":"judge_ratio","part":4294967295,"whole":4294967295,"limit":{"min":4294967295,"max":null,"binding":true},"expect":"Fail"}
+{"op":"judge","measured":9,"limit":{"min":10,"max":10,"binding":true},"expect":"Fail"}
+{"op":"judge","measured":10,"limit":{"min":10,"max":10,"binding":true},"expect":"Pass"}
+{"op":"judge","measured":11,"limit":{"min":10,"max":10,"binding":true},"expect":"Fail"}
+{"op":"judge_ratio","part":10,"whole":0,"limit":{"min":null,"max":1000,"binding":false},"expect":"NotChecked"}
+{"op":"judge_ratio","part":1,"whole":3,"limit":{"min":null,"max":333,"binding":false},"expect":"Warn"}
+{"op":"judge_ratio","part":4294967295,"whole":4294967295,"limit":{"min":1000,"max":4294967295,"binding":false},"expect":"Pass"}
+{"op":"judge_ratio","part":4294967295,"whole":4294967295,"limit":{"min":4294967295,"max":null,"binding":false},"expect":"Warn"}
+{"op":"judge","measured":9,"limit":{"min":10,"max":10,"binding":false},"expect":"Warn"}
+{"op":"judge","measured":10,"limit":{"min":10,"max":10,"binding":false},"expect":"Pass"}
+{"op":"judge","measured":11,"limit":{"min":10,"max":10,"binding":false},"expect":"Warn"}

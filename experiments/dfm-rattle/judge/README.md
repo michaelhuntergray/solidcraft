@@ -2,6 +2,8 @@
 
 `tests/vectors.jsonl` is the shared input for the Rattle runner and the later Rust twin and line program. Each line is one JSON object and ends with a newline. All numbers are nonnegative `u32` integers; absent measurements and bounds are JSON `null`; `binding` is a JSON boolean. Each row has `expect` (`Pass`, `Warn`, `Fail`, or `NotChecked`).
 
-`op: "judge"` uses `measured` and `limit: {min, max, binding}`. `op: "judge_ratio"` uses `part`, `whole`, and the same limit shape in permille. `op: "worst"` uses `a` and `b` outcome names. The file has 76 rows: 28 direct judgments, 32 ratios, and all 16 ordered outcome pairs. `gen_vectors.py` refuses a missing final newline or a changed row count.
+`op: "judge"` uses `measured` and `limit: {min, max, binding}`. `op: "judge_ratio"` uses `part`, `whole`, and the same limit shape in permille. `op: "worst"` uses `a` and `b` outcome names. The file has 90 rows (34 direct judgments, 40 ratios, and all 16 ordered outcome pairs). The runner reports row numbers starting at zero.
 
-Run `python3 judge/gen_vectors.py --check` from the Bazel module before the build. `check.sh` runs the proved library, checks forbidden proof bypasses, runs all vectors, and checks that a planted boundary fault fails in the theorem step.
+From the Bazel module, run `python3 judge/gen_vectors.py` after editing vectors. The generator rejects a missing final newline or a changed row count. Run `bash judge/check.sh` to prove the library, scan for proof bypasses, check the generated table, run the vectors and test the proof against a temporary copy with a broken lower bound. Set `BUILD_WRAPPER` to prefix each Bazel command if required.
+
+The proof covers the verdict for the supplied integers. It does not verify how a part was measured.

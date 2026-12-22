@@ -7,7 +7,7 @@ import sys
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "tests/vectors.jsonl"
 TARGET = ROOT / "src/table.rt"
-COUNT = 76
+COUNT = 90
 OUTCOMES = {"Pass", "Warn", "Fail", "NotChecked"}
 
 
