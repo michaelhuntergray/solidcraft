@@ -1,0 +1,99 @@
+[
+  {
+    "id": "wall-thickness-min",
+    "status": "required",
+    "reason": "Check the thinnest wall against the material guidance."
+  },
+  {
+    "id": "wall-thickness-max",
+    "status": "required",
+    "reason": "Check the thickest wall against the material guidance."
+  },
+  {
+    "id": "wall-uniformity",
+    "status": "required",
+    "reason": "Check wall thickness variation from the nominal wall."
+  },
+  {
+    "id": "wall-transition-ratio",
+    "status": "required",
+    "reason": "Check adjacent wall thicknesses where the section changes."
+  },
+  {
+    "id": "draft-smooth",
+    "status": "required",
+    "reason": "Check draft on smooth faces in the mold pull direction."
+  },
+  {
+    "id": "draft-textured-light",
+    "status": "required_if",
+    "condition": "light_texture_requested",
+    "reason": "Light texture increases the draft needed for release."
+  },
+  {
+    "id": "draft-textured-pm-t2",
+    "status": "required_if",
+    "condition": "pm_t2_texture_requested",
+    "reason": "PM-T2 texture increases the draft needed for release."
+  },
+  {
+    "id": "draft-rib",
+    "status": "required",
+    "reason": "Check draft on rib faces."
+  },
+  {
+    "id": "rib-thickness-ratio",
+    "status": "required",
+    "reason": "Check rib thickness relative to the nominal wall."
+  },
+  {
+    "id": "rib-height-ratio",
+    "status": "required",
+    "reason": "Check rib height relative to the nominal wall."
+  },
+  {
+    "id": "rib-spacing",
+    "status": "required",
+    "reason": "Check rib spacing relative to the nominal wall."
+  },
+  {
+    "id": "rib-base-fillet",
+    "status": "required",
+    "reason": "Check the rib base fillet relative to the nominal wall."
+  },
+  {
+    "id": "boss-outer-diameter-ratio",
+    "status": "not_required",
+    "reason": "The rule gives a nominal target without a minimum or maximum."
+  },
+  {
+    "id": "boss-wall-ratio",
+    "status": "required",
+    "reason": "Check boss wall thickness relative to the nominal wall."
+  },
+  {
+    "id": "corner-radius-inside",
+    "status": "required",
+    "reason": "Check inside corner radii relative to the adjacent wall."
+  },
+  {
+    "id": "corner-radius-outside",
+    "status": "required",
+    "reason": "Check outside corner radii relative to the nearest wall."
+  },
+  {
+    "id": "snap-fit-strain-single-assembly",
+    "status": "required",
+    "reason": "Check snap-fit strain for a single assembly."
+  },
+  {
+    "id": "shrinkage",
+    "status": "not_required",
+    "reason": "Mold shrinkage depends on the material grade and flow direction used for tooling."
+  },
+  {
+    "id": "gate-land-length",
+    "status": "not_required",
+    "reason": "Gate land length is a mold tooling dimension."
+  }
+]

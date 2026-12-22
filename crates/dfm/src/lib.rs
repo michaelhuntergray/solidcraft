@@ -1,9 +1,12 @@
 //! Design for manufacturing rules stored as source-linked data.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use serde::Deserialize;
 use url::Url;
+
+pub mod judge;
+pub mod measure;
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -123,6 +126,107 @@ pub fn validate_rules(text: &str) -> Result<RuleSet, String> {
         }
     }
     Ok(rule_set)
+}
+
+/// Read a validated rule file and convert its bounds to micrometers,
+/// millidegrees or permille. Reject values outside the exact u32 units,
+/// including nominal targets. Only min and max become verdict bounds.
+pub fn rule_limits(text: &str) -> Result<BTreeMap<String, judge::Limit>, String> {
+    let rules = validate_rules(text)?;
+    let exact: DecimalRuleSet = serde_json::from_str(&quote_json_numbers(text)).map_err(|error| error.to_string())?;
+    rules
+        .rules
+        .into_iter()
+        .zip(exact.rules)
+        .map(|(rule, exact)| {
+            let places = match rule.unit {
+                Unit::Mm | Unit::Deg | Unit::Ratio => 3,
+                Unit::Percent => 1,
+            };
+            let convert = |name, value: Option<String>| {
+                value
+                    .map(|value| integer_units(&value, places).ok_or_else(|| format!("{}: {name} is outside the exact u32 units", rule.id)))
+                    .transpose()
+            };
+            let min = convert("min", exact.value.min)?;
+            let max = convert("max", exact.value.max)?;
+            convert("nominal", exact.value.nominal)?;
+            Ok((rule.id, judge::Limit { min, max, binding: rule.confidence == Confidence::Confirmed && rule.severity == Severity::Fail }))
+        })
+        .collect()
+}
+
+#[derive(Deserialize)]
+struct DecimalRuleSet {
+    rules: Vec<DecimalRule>,
+}
+
+#[derive(Deserialize)]
+struct DecimalRule {
+    value: DecimalBounds,
+}
+
+#[derive(Deserialize)]
+struct DecimalBounds {
+    min: Option<String>,
+    nominal: Option<String>,
+    max: Option<String>,
+}
+
+// The original JSON has already passed validation. Quote only number tokens
+// so serde can read the original decimals without an intermediate f64.
+fn quote_json_numbers(text: &str) -> String {
+    let mut quoted = String::with_capacity(text.len());
+    let mut in_string = false;
+    let mut escaped = false;
+    let mut in_number = false;
+    for ch in text.chars() {
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                in_string = false;
+            }
+            quoted.push(ch);
+            continue;
+        }
+        if in_number && !matches!(ch, '0'..='9' | '-' | '+' | '.' | 'e' | 'E') {
+            quoted.push('"');
+            in_number = false;
+        }
+        if !in_number {
+            match ch {
+                '"' => in_string = true,
+                '-' | '0'..='9' => {
+                    quoted.push('"');
+                    in_number = true;
+                }
+                _ => {}
+            }
+        }
+        quoted.push(ch);
+    }
+    if in_number {
+        quoted.push('"');
+    }
+    quoted
+}
+
+fn integer_units(decimal: &str, places: i64) -> Option<u32> {
+    let (mantissa, exponent) = match decimal.split_once(['e', 'E']) {
+        Some((mantissa, exponent)) => (mantissa, exponent.parse::<i64>().ok()?),
+        None => (decimal, 0),
+    };
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let digits = format!("{whole}{fraction}");
+    let significant = digits.trim_end_matches('0');
+    let trailing = i64::try_from(digits.len() - significant.len()).ok()?;
+    let fractional = i64::try_from(fraction.len()).ok()?;
+    let power = exponent.checked_add(places)?.checked_sub(fractional)?.checked_add(trailing)?;
+    let factor = 10_u32.checked_pow(u32::try_from(power).ok()?)?;
+    significant.parse::<u32>().ok()?.checked_mul(factor)
 }
 
 #[cfg(test)]
