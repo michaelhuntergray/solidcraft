@@ -74,6 +74,16 @@ fn fields(doc: &Value) -> &Map<String, Value> {
     doc.get("fields").and_then(Value::as_object).expect("`fields` object")
 }
 
+/// Every number in a value, at any depth, must be a real size, force or count.
+fn positive(v: &Value) -> bool {
+    match v {
+        Value::Number(n) => n.as_f64().is_some_and(|x| x > 0.0),
+        Value::Array(a) => a.iter().all(positive),
+        Value::Object(o) => o.values().all(positive),
+        _ => true,
+    }
+}
+
 /// The rules every data file keeps, whatever its kind.
 fn validate(doc: &Value, rules: &Rules) -> Result<(), String> {
     let name = rules.file;
@@ -118,7 +128,18 @@ fn validate(doc: &Value, rules: &Rules) -> Result<(), String> {
         match field["status"].as_str() {
             Some("known") => {
                 ensure(!field["value"].is_null(), || format!("{ctx}: known without value"))?;
+                ensure(positive(&field["value"]), || format!("{ctx}: a number is not above zero"))?;
+                if let Some(list) = field["value"].as_array() {
+                    let mut codes = Vec::new();
+                    for code in list.iter().filter_map(|v| v.as_str().or_else(|| v["size"].as_str())) {
+                        ensure(!codes.contains(&code), || format!("{ctx}: size {code} twice"))?;
+                        codes.push(code);
+                    }
+                }
                 let unit = text(field, "unit", &ctx)?;
+                if let Some((_, want)) = rules.fields.iter().find(|(k, _)| k == key) {
+                    ensure(unit == *want, || format!("{ctx}: unit {unit}, want {want}"))?;
+                }
                 ensure(UNITS.contains(&unit), || format!("{ctx}: unit {unit} not one of {UNITS:?}"))?;
                 let source = text(field, "source", &ctx)?;
                 ensure(ids.contains(&source), || format!("{ctx}: source {source} not in sources"))?;

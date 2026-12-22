@@ -84,7 +84,7 @@
       "unit": "size-code",
       "value": ["88", "812", "108", "1012", "1016", "1112", "1114", "1118", "1212", "1215", "1220", "1315", "1318", "1321", "1518", "1524", "1616", "1620", "1623", "1818", "1820", "1823", "1924"],
       "source": "dme-catalog",
-      "page": "page 31 (sizes in bold), cross-checked with page 32 (sizes in blue) and the XPress A-Series sheet page 1 (23 sizes)",
+      "page": "page 31 (23 sizes in bold); the same 23 are blue on page 32 (its dimension column has misprints, so dimensions come from page 30); XPress A-Series sheet page 1 (count) and page 2 (list)",
       "table": "DME 2.0 A&B-Series Mold Bases, Table of Contents: layout drawing sizes in bold are XPress quick delivery mold bases",
       "evidence": "Mold base sizes in bold are XPress quick delivery mold bases; XPress sheet: 23 Sizes, 8 x 8 to 19 x 24, same or next day shipment"
     },
