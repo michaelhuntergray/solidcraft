@@ -238,7 +238,7 @@ fn nested_unknown_fields_warn() {
     replace(&path, &parts);
     let warnings = read(&path).unwrap().warnings;
     for p in paths {
-        assert!(warnings.iter().any(|w| w.contains(&format!("{p}/future"))), "{warnings:?}");
+        assert!(warnings.contains(&format!("unknown manifest field: {p}/future")), "{warnings:?}");
     }
 }
 

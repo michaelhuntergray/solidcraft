@@ -392,10 +392,13 @@ mod tests {
     }
     #[test]
     fn production_budgets() {
-        assert_eq!(part_limit("tree.json"), 64 << 20);
-        assert_eq!(part_limit("model.step"), 256 << 20);
-        assert_eq!(expanded_limit(), 512 << 20);
-        assert!(check_size(512 << 20).is_ok());
-        assert_eq!(check_size((512 << 20) + 1), Err("container too large".into()));
+        let budget = limits();
+        assert_eq!(budget.max_entries, 10_000);
+        assert_eq!((budget.part_limit)("manifest.json"), 64 << 10);
+        assert_eq!((budget.part_limit)("tree.json"), 64 << 20);
+        assert_eq!((budget.part_limit)("model.step"), 256 << 20);
+        assert_eq!((budget.max_expanded)(), 512 << 20);
+        assert!((budget.check_size)(512 << 20).is_ok());
+        assert_eq!((budget.check_size)((512 << 20) + 1), Err("container too large".into()));
     }
 }
