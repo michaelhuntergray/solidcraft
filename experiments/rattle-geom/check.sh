@@ -17,6 +17,24 @@ fail() { echo "FAILED: $*" >&2; exit 1; }
 bzl() { ${BUILD_WRAPPER:+"$BUILD_WRAPPER"} bazel "$@"; }
 checker() { uv run --quiet --no-project --with "$TRIMESH" python tests/check_stl.py "$@"; }
 
+# theorem_fails_on LOG TARGET GOAL: true only if LOG has the failed theorem step of TARGET, and the
+# diagnostic of tapered_box in it lists GOAL on its own goal line.
+theorem_fails_on() {
+    awk -v step="Checking the theorem of $2 failed:" -v goal="^    goal $3, line [0-9]+ : " '
+        /^ERROR: / { at = index($0, step) ? 1 : 0; next }
+        /^found [0-9]+ error/ { at = 0; next } # an error summary ends the step
+        at && /^error: / { at = /^error: `tapered_box` has goals that its tactic/ ? 2 : 1; next }
+        at == 2 && /^$/ { at = 0 } # a blank line ends the diagnostic
+        at == 2 && $0 ~ goal { found = 1 }
+        END { exit !found }
+    ' "$1"
+}
+echo "== 0. the log matcher, on two made-up logs"
+theorem_fails_on tests/logs/target.log //geom:geom returns-clause-closed || fail "the matcher missed the goal"
+if theorem_fails_on tests/logs/summary-before-target.log //geom:geom returns-clause-closed; then
+    fail "the matcher took a goal after an error summary"
+fi
+
 echo "== 1. library build with the proofs; no proved = False and no axioms"
 if grep -rnE 'proved *= *False|axioms *= *\[|unproved' geom; then
     fail "the library skips a proof or takes an axiom"
@@ -57,17 +75,6 @@ grep -q 'not watertight' "$work/open.log" || fail "the open mesh was refused for
 cat "$work/open.log"
 
 echo "== 5. planted faults: each one must fail its theorem"
-# theorem_fails_on LOG TARGET GOAL: true only if LOG has the failed theorem step of TARGET, and the
-# diagnostic of tapered_box in it lists GOAL on its own goal line.
-theorem_fails_on() {
-    awk -v step="Checking the theorem of $2 failed:" -v goal="^    goal $3, line [0-9]+ : " '
-        /^ERROR: / { at = index($0, step) ? 1 : 0; next }
-        at && /^error: / { at = /^error: `tapered_box` has goals that its tactic/ ? 2 : 1; next }
-        at == 2 && (/^$/ || /^found [0-9]+ error/) { at = 0 } # a blank line ends the diagnostic
-        at == 2 && $0 ~ goal { found = 1 }
-        END { exit !found }
-    ' "$1"
-}
 # plant NAME SED_SCRIPT GOAL: break a copy of geom; its build must fail on the goal of that clause.
 plant() {
     local dir="$fault/$1" log="$work/$1.log"

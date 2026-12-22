@@ -1,0 +1,6 @@
+ERROR: /src/geom/BUILD.bazel:5:13: Checking the theorem of //geom:geom failed: (Exit 1)
+error: `other` has goals that its tactic did not prove
+    goal returns-clause-refused, line 12 : other ≡ true
+found 1 error
+error: `tapered_box` has goals that its tactic did not prove
+    goal returns-clause-closed, line 40 : closed ≡ true
