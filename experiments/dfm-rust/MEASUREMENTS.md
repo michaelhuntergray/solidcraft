@@ -1,18 +1,18 @@
 # T-4347 Rust half: measurements
 
-rustc 1.99.1 (58cf8f9c3 2026-10-13), 16 CPUs, shared lab host. Run all commands in `experiments/dfm-rust`.
+rustc 1.99.1 (58cf8f9c3 2026-10-13), 16 CPUs, shared lab host, CARGO_BUILD_JOBS=1. Run all commands in `experiments/dfm-rust`.
 
-Other builds ran at the same time. The load value is the 1-minute load average from `uptime` at the run.
-These runs did not hold the shared build lock.
+All runs were in one `~/pilot-rattle/heavy.sh` entry (shared lock, 12 GB cap). Other processes ran on the host at the
+same time. The load value is the 1-minute load average at the start of each run.
 
 | Item | Command | Runs | Value | Load |
 |---|---|---|---|---|
-| Release build, cold | `rm -rf target`, then `bash -c 'TIMEFORMAT=%R; time nice cargo build --release'` | 5 | median 0.136 s (0.124, 0.130, 0.136, 0.143, 0.155) | 18.45 |
-| Test, warm | `nice cargo test` once, then 5 x `bash -c 'TIMEFORMAT=%R; time nice cargo test'` | 5 | median 0.085 s (0.074, 0.078, 0.085, 0.087, 0.094) | 18.45 |
-| Release rlib size | `nice cargo build --release && stat -c %s target/release/libdfm_rust.rlib` | 1 | 13344 bytes | not measured |
-| Vector binary size, stripped | `CARGO_PROFILE_RELEASE_STRIP=symbols nice cargo build --release --example vectors && stat -c %s target/release/examples/vectors` | 1 | 347608 bytes | not measured |
+| Release build of the vector binary, cold | `rm -rf target`, then timed `CARGO_PROFILE_RELEASE_STRIP=symbols cargo build -q --release --example vectors` | 5 | median 0.283 s (0.315, 0.320, 0.283, 0.282, 0.281) | 4.69, 4.69, 4.69, 4.55, 4.55 |
+| Test, warm | timed `cargo test -q` after one untimed run | 5 | median 0.057 s (0.055, 0.056, 0.058, 0.058, 0.057) | 4.55, 4.55, 4.55, 4.55, 4.55 |
+| Release rlib size | `stat -c %s target/release/libdfm_rust.rlib`  after an untimed \`cargo build -q --release\` | 1 | 13344 bytes | not applicable |
+| Vector binary size, stripped | `stat -c %s target/release/examples/vectors` | 1 | 347608 bytes | not applicable |
 | Source lines, `src/lib.rs` | `wc -l src/lib.rs` | 1 | 45 | not applicable |
-| Test lines | `wc -l tests/vectors.rs tests/common/mod.rs` | 1 | 70 | not applicable |
+| Test lines | `cat tests/vectors.rs tests/common/mod.rs \| wc -l` | 1 | 70 | not applicable |
 | Crate dependencies | `grep -A1 '^\[dependencies\]' Cargo.toml` | 1 | 0 | not applicable |
 
 ## Vector binary
