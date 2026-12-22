@@ -9,7 +9,7 @@ TRIMESH=trimesh==5.2.5
 jobs=${JOBS:-2}
 work=$(mktemp -d)
 fault=
-trap 'rm -rf "$work"; [ -z "$fault" ] || rm -rf "$fault"' EXIT
+trap 'rm -rf "$work" ${fault:+"$fault"}' EXIT
 # Inside the module, so that the fault copies reuse the built standard library.
 fault=$(mktemp -d fault.XXXXXX)
 
@@ -63,7 +63,7 @@ theorem_fails_on() {
     awk -v step="Checking the theorem of $2 failed:" -v goal="^    goal $3, line [0-9]+ : " '
         /^ERROR: / { at = index($0, step) ? 1 : 0; next }
         at && /^error: / { at = /^error: `tapered_box` has goals that its tactic/ ? 2 : 1; next }
-        /^found [0-9]+ error/ { at = 0 }
+        at == 2 && (/^$/ || /^found [0-9]+ error/) { at = 0 } # a blank line ends the diagnostic
         at == 2 && $0 ~ goal { found = 1 }
         END { exit !found }
     ' "$1"
