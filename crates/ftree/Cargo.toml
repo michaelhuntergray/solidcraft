@@ -12,3 +12,8 @@ workspace = true
 schemars = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+format = { package = "solidcraft-format", path = "../format" }
+serde_json_canonicalizer = "0.3"
+
+[dev-dependencies]
+zip = { workspace = true }
