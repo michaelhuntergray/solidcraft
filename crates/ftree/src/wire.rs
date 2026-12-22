@@ -13,25 +13,6 @@ use crate::types::{
     SnapParams, Units, Vec3, default_revolve_angle, is_false,
 };
 
-macro_rules! kind_tag {
-    ($name:ident, $text:literal) => {
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-        pub(crate) enum $name {
-            #[serde(rename = $text)]
-            Tag,
-        }
-    };
-}
-
-kind_tag!(SketchTag, "sketch");
-kind_tag!(ExtrudeTag, "extrude");
-kind_tag!(RevolveTag, "revolve");
-kind_tag!(FilletTag, "fillet");
-kind_tag!(DraftTag, "draft");
-kind_tag!(ShellTag, "shell");
-kind_tag!(PatternTag, "pattern");
-kind_tag!(SnapTag, "snap");
-
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(deny_unknown_fields)]
@@ -46,15 +27,23 @@ pub(crate) struct TreeJson {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-#[serde(untagged)]
+#[serde(tag = "kind")]
 pub(crate) enum FeatureJson {
+    #[serde(rename = "sketch")]
     Sketch(SketchJson),
+    #[serde(rename = "extrude")]
     Extrude(ExtrudeJson),
+    #[serde(rename = "revolve")]
     Revolve(RevolveJson),
+    #[serde(rename = "fillet")]
     Fillet(FilletJson),
+    #[serde(rename = "draft")]
     Draft(DraftJson),
+    #[serde(rename = "shell")]
     Shell(ShellJson),
+    #[serde(rename = "pattern")]
     Pattern(Box<PatternJson>),
+    #[serde(rename = "snap")]
     Snap(Box<SnapJson>),
 }
 
@@ -71,7 +60,6 @@ pub(crate) struct SketchJson {
     parent: Option<FeatureId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     intent: Option<Intent>,
-    kind: SketchTag,
     plane: Plane,
     entities: Vec<Entity>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -91,7 +79,6 @@ pub(crate) struct ExtrudeJson {
     parent: Option<FeatureId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     intent: Option<Intent>,
-    kind: ExtrudeTag,
     sketch: FeatureId,
     profiles: Profiles,
     op: Op,
@@ -115,7 +102,6 @@ pub(crate) struct RevolveJson {
     parent: Option<FeatureId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     intent: Option<Intent>,
-    kind: RevolveTag,
     sketch: FeatureId,
     profiles: Profiles,
     axis: Axis,
@@ -137,7 +123,6 @@ pub(crate) struct FilletJson {
     parent: Option<FeatureId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     intent: Option<Intent>,
-    kind: FilletTag,
     edges: Vec<Ref>,
     radius: Expr,
 }
@@ -155,7 +140,6 @@ pub(crate) struct DraftJson {
     parent: Option<FeatureId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     intent: Option<Intent>,
-    kind: DraftTag,
     mode: DraftMode,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     faces: Option<Vec<Ref>>,
@@ -179,7 +163,6 @@ pub(crate) struct ShellJson {
     parent: Option<FeatureId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     intent: Option<Intent>,
-    kind: ShellTag,
     remove: Vec<Ref>,
     thickness: Expr,
     side: ShellSide,
@@ -198,7 +181,6 @@ pub(crate) struct PatternJson {
     parent: Option<FeatureId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     intent: Option<Intent>,
-    kind: PatternTag,
     seeds: Vec<FeatureId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     linear: Option<LinearPattern>,
@@ -221,7 +203,6 @@ pub(crate) struct SnapJson {
     parent: Option<FeatureId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     intent: Option<Intent>,
-    kind: SnapTag,
     at: Ref,
     direction: Vec3,
     hook: Vec3,
@@ -368,7 +349,6 @@ impl TryFrom<&Feature> for FeatureJson {
                 suppressed,
                 parent,
                 intent,
-                kind: SketchTag::Tag,
                 plane: params.plane.clone(),
                 entities: params.entities.clone(),
                 constraints: params.constraints.clone(),
@@ -379,7 +359,6 @@ impl TryFrom<&Feature> for FeatureJson {
                 suppressed,
                 parent,
                 intent,
-                kind: ExtrudeTag::Tag,
                 sketch: params.sketch.clone(),
                 profiles: params.profiles.clone(),
                 op: params.op,
@@ -393,30 +372,21 @@ impl TryFrom<&Feature> for FeatureJson {
                 suppressed,
                 parent,
                 intent,
-                kind: RevolveTag::Tag,
                 sketch: params.sketch.clone(),
                 profiles: params.profiles.clone(),
                 axis: params.axis.clone(),
                 angle: params.angle.clone(),
                 op: params.op,
             }),
-            Params::Fillet(params) => FeatureJson::Fillet(FilletJson {
-                id,
-                name,
-                suppressed,
-                parent,
-                intent,
-                kind: FilletTag::Tag,
-                edges: params.edges.clone(),
-                radius: params.radius.clone(),
-            }),
+            Params::Fillet(params) => {
+                FeatureJson::Fillet(FilletJson { id, name, suppressed, parent, intent, edges: params.edges.clone(), radius: params.radius.clone() })
+            }
             Params::Draft(params) => FeatureJson::Draft(DraftJson {
                 id,
                 name,
                 suppressed,
                 parent,
                 intent,
-                kind: DraftTag::Tag,
                 mode: params.mode,
                 faces: params.faces.clone(),
                 neutral: params.neutral.clone(),
@@ -430,7 +400,6 @@ impl TryFrom<&Feature> for FeatureJson {
                 suppressed,
                 parent,
                 intent,
-                kind: ShellTag::Tag,
                 remove: params.remove.clone(),
                 thickness: params.thickness.clone(),
                 side: params.side,
@@ -441,7 +410,6 @@ impl TryFrom<&Feature> for FeatureJson {
                 suppressed,
                 parent,
                 intent,
-                kind: PatternTag::Tag,
                 seeds: params.seeds.clone(),
                 linear: params.linear.clone(),
                 circular: params.circular.clone(),
@@ -453,7 +421,6 @@ impl TryFrom<&Feature> for FeatureJson {
                 suppressed,
                 parent,
                 intent,
-                kind: SnapTag::Tag,
                 at: params.at.clone(),
                 direction: params.direction.clone(),
                 hook: params.hook.clone(),

@@ -24,8 +24,8 @@ pub type Vec3 = [serde_json::Number; 3];
 pub type BodyName = String;
 
 /// An advisory sketch constraint. The spec names the kinds but gives no JSON shape yet, so it is
-/// kept as plain JSON until that shape is settled.
-pub type Constraint = serde_json::Value;
+/// kept as an object of plain JSON keys until that shape is settled.
+pub type Constraint = serde_json::Map<String, serde_json::Value>;
 
 /// A feature id in the `F<n>` text form (`F1`, `F12`, ...).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -45,7 +45,7 @@ impl FeatureId {
         let Some(first) = bytes.next() else {
             return false;
         };
-        first != b'0' && first.is_ascii_digit() && bytes.all(|byte| byte.is_ascii_digit())
+        first != b'0' && first.is_ascii_digit() && bytes.all(|byte| byte.is_ascii_digit()) && rest.parse::<u64>().is_ok()
     }
 }
 
@@ -73,7 +73,7 @@ impl<'de> Deserialize<'de> for FeatureId {
         if Self::is_valid(&text) {
             Ok(Self(text))
         } else {
-            Err(D::Error::custom(format!("feature id `{text}` is not of the form F<n> with n a positive integer")))
+            Err(D::Error::custom(format!("feature id `{text}` is not of the form F<n> with n a positive integer that fits u64")))
         }
     }
 }
@@ -279,8 +279,8 @@ pub struct RefHint {
     pub feature: Option<FeatureId>,
 }
 
-/// One sketch entity. The kind wrapper is the outer object key (`line`, `arc`, `circle`, `point`)
-/// and `construction` is its sibling flag, as in `fixtures/lid.tree.json`.
+/// One sketch entity. The kind wrapper is the outer object key (`line`, `arc`, `circle`, `point`).
+/// `construction` is an optional sibling flag (chosen shape; the fixture has no example).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum Entity {
@@ -368,9 +368,7 @@ pub struct Point {
 }
 
 /// The sketch feature fields.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct SketchParams {
     pub plane: Plane,
     pub entities: Vec<Entity>,
@@ -454,9 +452,7 @@ pub struct ToFaceExtent {
 }
 
 /// The extrude feature fields.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ExtrudeParams {
     pub sketch: FeatureId,
     pub profiles: Profiles,
@@ -491,9 +487,7 @@ pub(crate) fn default_revolve_angle() -> Expr {
 }
 
 /// The revolve feature fields.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct RevolveParams {
     pub sketch: FeatureId,
     pub profiles: Profiles,
@@ -504,9 +498,7 @@ pub struct RevolveParams {
 }
 
 /// The fillet feature fields.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct FilletParams {
     pub edges: Vec<Ref>,
     pub radius: Expr,
@@ -529,9 +521,7 @@ pub enum NeutralPlane {
 }
 
 /// The draft feature fields.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct DraftParams {
     pub mode: DraftMode,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -553,9 +543,7 @@ pub enum ShellSide {
 }
 
 /// The shell feature fields.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ShellParams {
     pub remove: Vec<Ref>,
     pub thickness: Expr,
@@ -590,9 +578,7 @@ pub struct CircularPattern {
 }
 
 /// The pattern feature fields.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct PatternParams {
     pub seeds: Vec<FeatureId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -604,9 +590,7 @@ pub struct PatternParams {
 }
 
 /// The snap feature fields.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct SnapParams {
     pub at: Ref,
     pub direction: Vec3,

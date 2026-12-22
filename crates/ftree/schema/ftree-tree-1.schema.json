@@ -122,99 +122,11 @@
       ],
       "type": "object"
     },
-    "DraftJson": {
-      "additionalProperties": false,
-      "properties": {
-        "angle": {
-          "type": "string"
-        },
-        "exclude": {
-          "items": {
-            "$ref": "#/$defs/Ref"
-          },
-          "type": [
-            "array",
-            "null"
-          ]
-        },
-        "faces": {
-          "items": {
-            "$ref": "#/$defs/Ref"
-          },
-          "type": [
-            "array",
-            "null"
-          ]
-        },
-        "id": {
-          "pattern": "^F[1-9][0-9]*$",
-          "type": "string"
-        },
-        "intent": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Intent"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "kind": {
-          "$ref": "#/$defs/DraftTag"
-        },
-        "mode": {
-          "$ref": "#/$defs/DraftMode"
-        },
-        "name": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "neutral": {
-          "$ref": "#/$defs/NeutralPlane"
-        },
-        "parent": {
-          "pattern": "^F[1-9][0-9]*$",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "pull": {
-          "items": {
-            "type": "number"
-          },
-          "maxItems": 3,
-          "minItems": 3,
-          "type": "array"
-        },
-        "suppressed": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "id",
-        "kind",
-        "mode",
-        "neutral",
-        "pull",
-        "angle"
-      ],
-      "type": "object"
-    },
     "DraftMode": {
       "description": "How a draft selects its faces.",
       "enum": [
         "faces",
         "all_walls"
-      ],
-      "type": "string"
-    },
-    "DraftTag": {
-      "enum": [
-        "draft"
       ],
       "type": "string"
     },
@@ -233,7 +145,7 @@
           "$ref": "#/$defs/EntityPoint"
         }
       ],
-      "description": "One sketch entity. The kind wrapper is the outer object key (`line`, `arc`, `circle`, `point`)\nand `construction` is its sibling flag, as in `fixtures/lid.tree.json`."
+      "description": "One sketch entity. The kind wrapper is the outer object key (`line`, `arc`, `circle`, `point`).\n`construction` is an optional sibling flag (chosen shape; the fixture has no example)."
     },
     "EntityArc": {
       "additionalProperties": false,
@@ -319,84 +231,6 @@
       ],
       "description": "An extrude extent."
     },
-    "ExtrudeJson": {
-      "additionalProperties": false,
-      "properties": {
-        "extent": {
-          "$ref": "#/$defs/Extent"
-        },
-        "flip": {
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
-        "id": {
-          "pattern": "^F[1-9][0-9]*$",
-          "type": "string"
-        },
-        "intent": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Intent"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "kind": {
-          "$ref": "#/$defs/ExtrudeTag"
-        },
-        "name": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "op": {
-          "$ref": "#/$defs/Op"
-        },
-        "parent": {
-          "pattern": "^F[1-9][0-9]*$",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "profiles": {
-          "$ref": "#/$defs/Profiles"
-        },
-        "sketch": {
-          "pattern": "^F[1-9][0-9]*$",
-          "type": "string"
-        },
-        "suppressed": {
-          "type": "boolean"
-        },
-        "taper": {
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "id",
-        "kind",
-        "sketch",
-        "profiles",
-        "op",
-        "extent"
-      ],
-      "type": "object"
-    },
-    "ExtrudeTag": {
-      "enum": [
-        "extrude"
-      ],
-      "type": "string"
-    },
     "FacePlane": {
       "additionalProperties": false,
       "description": "A plane on a face of an earlier feature.",
@@ -415,92 +249,450 @@
       "type": "object"
     },
     "FeatureJson": {
-      "anyOf": [
+      "oneOf": [
         {
-          "$ref": "#/$defs/SketchJson"
-        },
-        {
-          "$ref": "#/$defs/ExtrudeJson"
-        },
-        {
-          "$ref": "#/$defs/RevolveJson"
-        },
-        {
-          "$ref": "#/$defs/FilletJson"
-        },
-        {
-          "$ref": "#/$defs/DraftJson"
-        },
-        {
-          "$ref": "#/$defs/ShellJson"
-        },
-        {
-          "$ref": "#/$defs/PatternJson"
-        },
-        {
-          "$ref": "#/$defs/SnapJson"
-        }
-      ]
-    },
-    "FilletJson": {
-      "additionalProperties": false,
-      "properties": {
-        "edges": {
-          "items": {
-            "$ref": "#/$defs/Ref"
-          },
-          "type": "array"
-        },
-        "id": {
-          "pattern": "^F[1-9][0-9]*$",
-          "type": "string"
-        },
-        "intent": {
-          "anyOf": [
-            {
+          "additionalProperties": false,
+          "properties": {
+            "constraints": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "entities": {
+              "items": {
+                "$ref": "#/$defs/Entity"
+              },
+              "type": "array"
+            },
+            "id": {
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "intent": {
               "$ref": "#/$defs/Intent"
             },
-            {
-              "type": "null"
+            "kind": {
+              "const": "sketch",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "parent": {
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "plane": {
+              "$ref": "#/$defs/Plane"
+            },
+            "suppressed": {
+              "type": "boolean"
             }
-          ]
+          },
+          "required": [
+            "kind",
+            "id",
+            "plane",
+            "entities"
+          ],
+          "type": "object"
         },
-        "kind": {
-          "$ref": "#/$defs/FilletTag"
+        {
+          "additionalProperties": false,
+          "properties": {
+            "extent": {
+              "$ref": "#/$defs/Extent"
+            },
+            "flip": {
+              "type": "boolean"
+            },
+            "id": {
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "intent": {
+              "$ref": "#/$defs/Intent"
+            },
+            "kind": {
+              "const": "extrude",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "op": {
+              "$ref": "#/$defs/Op"
+            },
+            "parent": {
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "profiles": {
+              "$ref": "#/$defs/Profiles"
+            },
+            "sketch": {
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "suppressed": {
+              "type": "boolean"
+            },
+            "taper": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "sketch",
+            "profiles",
+            "op",
+            "extent"
+          ],
+          "type": "object"
         },
-        "name": {
-          "type": [
-            "string",
-            "null"
-          ]
+        {
+          "additionalProperties": false,
+          "properties": {
+            "angle": {
+              "default": "360 deg",
+              "type": "string"
+            },
+            "axis": {
+              "$ref": "#/$defs/Axis"
+            },
+            "id": {
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "intent": {
+              "$ref": "#/$defs/Intent"
+            },
+            "kind": {
+              "const": "revolve",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "op": {
+              "$ref": "#/$defs/Op"
+            },
+            "parent": {
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "profiles": {
+              "$ref": "#/$defs/Profiles"
+            },
+            "sketch": {
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "suppressed": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "sketch",
+            "profiles",
+            "axis",
+            "op"
+          ],
+          "type": "object"
         },
-        "parent": {
-          "pattern": "^F[1-9][0-9]*$",
-          "type": [
-            "string",
-            "null"
-          ]
+        {
+          "additionalProperties": false,
+          "properties": {
+            "edges": {
+              "items": {
+                "$ref": "#/$defs/Ref"
+              },
+              "type": "array"
+            },
+            "id": {
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "intent": {
+              "$ref": "#/$defs/Intent"
+            },
+            "kind": {
+              "const": "fillet",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "parent": {
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "radius": {
+              "type": "string"
+            },
+            "suppressed": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "edges",
+            "radius"
+          ],
+          "type": "object"
         },
-        "radius": {
-          "type": "string"
+        {
+          "additionalProperties": false,
+          "properties": {
+            "angle": {
+              "type": "string"
+            },
+            "exclude": {
+              "items": {
+                "$ref": "#/$defs/Ref"
+              },
+              "type": "array"
+            },
+            "faces": {
+              "items": {
+                "$ref": "#/$defs/Ref"
+              },
+              "type": "array"
+            },
+            "id": {
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "intent": {
+              "$ref": "#/$defs/Intent"
+            },
+            "kind": {
+              "const": "draft",
+              "type": "string"
+            },
+            "mode": {
+              "$ref": "#/$defs/DraftMode"
+            },
+            "name": {
+              "type": "string"
+            },
+            "neutral": {
+              "$ref": "#/$defs/NeutralPlane"
+            },
+            "parent": {
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "pull": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "suppressed": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "mode",
+            "neutral",
+            "pull",
+            "angle"
+          ],
+          "type": "object"
         },
-        "suppressed": {
-          "type": "boolean"
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "intent": {
+              "$ref": "#/$defs/Intent"
+            },
+            "kind": {
+              "const": "shell",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "parent": {
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "remove": {
+              "items": {
+                "$ref": "#/$defs/Ref"
+              },
+              "type": "array"
+            },
+            "side": {
+              "$ref": "#/$defs/ShellSide"
+            },
+            "suppressed": {
+              "type": "boolean"
+            },
+            "thickness": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "remove",
+            "thickness",
+            "side"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "circular": {
+              "$ref": "#/$defs/CircularPattern"
+            },
+            "id": {
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "intent": {
+              "$ref": "#/$defs/Intent"
+            },
+            "kind": {
+              "const": "pattern",
+              "type": "string"
+            },
+            "linear": {
+              "$ref": "#/$defs/LinearPattern"
+            },
+            "name": {
+              "type": "string"
+            },
+            "parent": {
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "seeds": {
+              "items": {
+                "pattern": "^F[1-9][0-9]*$",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "skip": {
+              "items": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "suppressed": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "seeds"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "$ref": "#/$defs/Ref"
+            },
+            "base_height": {
+              "type": "string"
+            },
+            "body": {
+              "type": "string"
+            },
+            "catch_depth": {
+              "type": "string"
+            },
+            "catch_length": {
+              "type": "string"
+            },
+            "direction": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "hook": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "id": {
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "intent": {
+              "$ref": "#/$defs/Intent"
+            },
+            "kind": {
+              "const": "snap",
+              "type": "string"
+            },
+            "length": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "new_body": {
+              "type": "boolean"
+            },
+            "parent": {
+              "pattern": "^F[1-9][0-9]*$",
+              "type": "string"
+            },
+            "suppressed": {
+              "type": "boolean"
+            },
+            "thickness": {
+              "type": "string"
+            },
+            "width": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "at",
+            "direction",
+            "hook",
+            "length",
+            "thickness",
+            "width",
+            "catch_depth",
+            "catch_length",
+            "new_body"
+          ],
+          "type": "object"
         }
-      },
-      "required": [
-        "id",
-        "kind",
-        "edges",
-        "radius"
-      ],
-      "type": "object"
-    },
-    "FilletTag": {
-      "enum": [
-        "fillet"
-      ],
-      "type": "string"
+      ]
     },
     "Intent": {
       "description": "Optional `crates/dfm` intent tag on a feature.",
@@ -559,32 +751,19 @@
           "type": "string"
         },
         "d2": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "dir1": {
           "$ref": "#/$defs/Axis"
         },
         "dir2": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Axis"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/Axis"
         },
         "n1": {
           "type": "string"
         },
         "n2": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         }
       },
       "required": [
@@ -620,10 +799,7 @@
       "description": "A named parameter in `tree.json`.",
       "properties": {
         "comment": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "expr": {
           "type": "string"
@@ -678,94 +854,6 @@
       ],
       "type": "object"
     },
-    "PatternJson": {
-      "additionalProperties": false,
-      "properties": {
-        "circular": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/CircularPattern"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "id": {
-          "pattern": "^F[1-9][0-9]*$",
-          "type": "string"
-        },
-        "intent": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Intent"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "kind": {
-          "$ref": "#/$defs/PatternTag"
-        },
-        "linear": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/LinearPattern"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "name": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "parent": {
-          "pattern": "^F[1-9][0-9]*$",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "seeds": {
-          "items": {
-            "pattern": "^F[1-9][0-9]*$",
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "skip": {
-          "items": {
-            "format": "uint32",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "type": [
-            "array",
-            "null"
-          ]
-        },
-        "suppressed": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "id",
-        "kind",
-        "seeds"
-      ],
-      "type": "object"
-    },
-    "PatternTag": {
-      "enum": [
-        "pattern"
-      ],
-      "type": "string"
-    },
     "Plane": {
       "anyOf": [
         {
@@ -802,7 +890,6 @@
         },
         {
           "items": {
-            "format": "uint32",
             "minimum": 0,
             "type": "integer"
           },
@@ -841,10 +928,7 @@
       "properties": {
         "feature": {
           "pattern": "^F[1-9][0-9]*$",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "normal": {
           "items": {
@@ -852,10 +936,7 @@
           },
           "maxItems": 3,
           "minItems": 3,
-          "type": [
-            "array",
-            "null"
-          ]
+          "type": "array"
         },
         "point": {
           "items": {
@@ -866,14 +947,7 @@
           "type": "array"
         },
         "surface": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Surface"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/Surface"
         },
         "tangent": {
           "items": {
@@ -881,10 +955,7 @@
           },
           "maxItems": 3,
           "minItems": 3,
-          "type": [
-            "array",
-            "null"
-          ]
+          "type": "array"
         }
       },
       "required": [
@@ -892,140 +963,12 @@
       ],
       "type": "object"
     },
-    "RevolveJson": {
-      "additionalProperties": false,
-      "properties": {
-        "angle": {
-          "default": "360 deg",
-          "type": "string"
-        },
-        "axis": {
-          "$ref": "#/$defs/Axis"
-        },
-        "id": {
-          "pattern": "^F[1-9][0-9]*$",
-          "type": "string"
-        },
-        "intent": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Intent"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "kind": {
-          "$ref": "#/$defs/RevolveTag"
-        },
-        "name": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "op": {
-          "$ref": "#/$defs/Op"
-        },
-        "parent": {
-          "pattern": "^F[1-9][0-9]*$",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "profiles": {
-          "$ref": "#/$defs/Profiles"
-        },
-        "sketch": {
-          "pattern": "^F[1-9][0-9]*$",
-          "type": "string"
-        },
-        "suppressed": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "id",
-        "kind",
-        "sketch",
-        "profiles",
-        "axis",
-        "op"
-      ],
-      "type": "object"
-    },
-    "RevolveTag": {
-      "enum": [
-        "revolve"
-      ],
-      "type": "string"
-    },
     "SchemaVersion": {
       "description": "The `schema` field of `tree.json`: the format version tag.",
       "enum": [
         "ftree-tree/1"
       ],
       "type": "string"
-    },
-    "ShellJson": {
-      "additionalProperties": false,
-      "properties": {
-        "id": {
-          "pattern": "^F[1-9][0-9]*$",
-          "type": "string"
-        },
-        "intent": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Intent"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "kind": {
-          "$ref": "#/$defs/ShellTag"
-        },
-        "name": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "parent": {
-          "pattern": "^F[1-9][0-9]*$",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "remove": {
-          "items": {
-            "$ref": "#/$defs/Ref"
-          },
-          "type": "array"
-        },
-        "side": {
-          "$ref": "#/$defs/ShellSide"
-        },
-        "suppressed": {
-          "type": "boolean"
-        },
-        "thickness": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "id",
-        "kind",
-        "remove",
-        "thickness",
-        "side"
-      ],
-      "type": "object"
     },
     "ShellSide": {
       "description": "Which side of the faces a shell keeps.",
@@ -1036,79 +979,11 @@
       ],
       "type": "string"
     },
-    "ShellTag": {
-      "enum": [
-        "shell"
-      ],
-      "type": "string"
-    },
-    "SketchJson": {
-      "additionalProperties": false,
-      "properties": {
-        "constraints": {
-          "items": true,
-          "type": [
-            "array",
-            "null"
-          ]
-        },
-        "entities": {
-          "items": {
-            "$ref": "#/$defs/Entity"
-          },
-          "type": "array"
-        },
-        "id": {
-          "pattern": "^F[1-9][0-9]*$",
-          "type": "string"
-        },
-        "intent": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Intent"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "kind": {
-          "$ref": "#/$defs/SketchTag"
-        },
-        "name": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "parent": {
-          "pattern": "^F[1-9][0-9]*$",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "plane": {
-          "$ref": "#/$defs/Plane"
-        },
-        "suppressed": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "id",
-        "kind",
-        "plane",
-        "entities"
-      ],
-      "type": "object"
-    },
     "SketchLineAxis": {
       "additionalProperties": false,
       "description": "A sketch line axis (`{sketch, entity}`).",
       "properties": {
         "entity": {
-          "format": "uint32",
           "minimum": 0,
           "type": "integer"
         },
@@ -1122,119 +997,6 @@
         "entity"
       ],
       "type": "object"
-    },
-    "SketchTag": {
-      "enum": [
-        "sketch"
-      ],
-      "type": "string"
-    },
-    "SnapJson": {
-      "additionalProperties": false,
-      "properties": {
-        "at": {
-          "$ref": "#/$defs/Ref"
-        },
-        "base_height": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "body": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "catch_depth": {
-          "type": "string"
-        },
-        "catch_length": {
-          "type": "string"
-        },
-        "direction": {
-          "items": {
-            "type": "number"
-          },
-          "maxItems": 3,
-          "minItems": 3,
-          "type": "array"
-        },
-        "hook": {
-          "items": {
-            "type": "number"
-          },
-          "maxItems": 3,
-          "minItems": 3,
-          "type": "array"
-        },
-        "id": {
-          "pattern": "^F[1-9][0-9]*$",
-          "type": "string"
-        },
-        "intent": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Intent"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "kind": {
-          "$ref": "#/$defs/SnapTag"
-        },
-        "length": {
-          "type": "string"
-        },
-        "name": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "new_body": {
-          "type": "boolean"
-        },
-        "parent": {
-          "pattern": "^F[1-9][0-9]*$",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "suppressed": {
-          "type": "boolean"
-        },
-        "thickness": {
-          "type": "string"
-        },
-        "width": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "id",
-        "kind",
-        "at",
-        "direction",
-        "hook",
-        "length",
-        "thickness",
-        "width",
-        "catch_depth",
-        "catch_length",
-        "new_body"
-      ],
-      "type": "object"
-    },
-    "SnapTag": {
-      "enum": [
-        "snap"
-      ],
-      "type": "string"
     },
     "StandardAxis": {
       "description": "The standard coordinate axes.",

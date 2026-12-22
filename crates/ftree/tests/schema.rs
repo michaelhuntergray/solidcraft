@@ -23,7 +23,8 @@ fn unknown_feature_kind_is_an_error() {
     let mut value = fixture_value();
     value["features"][1]["kind"] = json!("loft");
     let result: Result<FeatureTree, _> = serde_json::from_value(value);
-    assert!(result.is_err(), "unknown feature kind must be rejected");
+    let error = result.expect_err("unknown feature kind must be rejected").to_string();
+    assert!(error.contains("loft"), "error must name the unknown kind: {error}");
 }
 
 #[test]
@@ -31,7 +32,8 @@ fn unknown_field_is_an_error() {
     let mut value = fixture_value();
     value["features"][1]["bogus"] = json!(true);
     let result: Result<FeatureTree, _> = serde_json::from_value(value);
-    assert!(result.is_err(), "unknown feature field must be rejected");
+    let error = result.expect_err("unknown feature field must be rejected").to_string();
+    assert!(error.contains("bogus"), "error must name the unknown field: {error}");
 }
 
 #[test]
@@ -50,9 +52,186 @@ fn wrong_schema_value_is_an_error() {
     assert!(result.is_err(), "wrong schema value must be rejected");
 }
 
+enum Mutation {
+    AddField { path: &'static str, field: &'static str, value: Value },
+    Replace { path: &'static str, value: Value },
+    RemoveField { path: &'static str, field: &'static str },
+}
+
+fn apply_mutation(root: &mut Value, mutation: &Mutation) {
+    match mutation {
+        Mutation::AddField { path, field, value } => {
+            let target = root.pointer_mut(path).expect("mutation path exists");
+            target.as_object_mut().expect("mutation target is an object").insert((*field).to_owned(), value.clone());
+        }
+        Mutation::Replace { path, value } => {
+            let target = root.pointer_mut(path).expect("mutation path exists");
+            *target = value.clone();
+        }
+        Mutation::RemoveField { path, field } => {
+            let target = root.pointer_mut(path).expect("mutation path exists");
+            target.as_object_mut().expect("mutation target is an object").remove(*field);
+        }
+    }
+}
+
+#[test]
+fn every_nesting_level_rejects_unknown_fields_and_bad_values() {
+    let mutations: Vec<(&str, Mutation)> = vec![
+        // Document level.
+        ("unknown top-level field", Mutation::AddField { path: "", field: "bogus", value: json!(true) }),
+        ("wrong schema version", Mutation::Replace { path: "/schema", value: json!("ftree-tree/2") }),
+        // Units.
+        ("unknown field in units", Mutation::AddField { path: "/units", field: "bogus", value: json!("mm") }),
+        ("unknown angle unit", Mutation::Replace { path: "/units/angle", value: json!("grad") }),
+        // Part.
+        ("unknown field in part", Mutation::AddField { path: "/part", field: "bogus", value: json!(1) }),
+        // Parameters.
+        ("unknown field in param", Mutation::AddField { path: "/params/0", field: "bogus", value: json!(1) }),
+        ("unknown param kind", Mutation::Replace { path: "/params/0/kind", value: json!("mass") }),
+        // Common feature fields.
+        ("unknown feature field", Mutation::AddField { path: "/features/1", field: "bogus", value: json!(true) }),
+        ("unknown feature kind", Mutation::Replace { path: "/features/1/kind", value: json!("loft") }),
+        ("bad feature id", Mutation::Replace { path: "/features/1/id", value: json!("X1") }),
+        ("feature id above u64", Mutation::Replace { path: "/features/1/id", value: json!("F18446744073709551616") }),
+        ("unknown intent", Mutation::Replace { path: "/features/1/intent", value: json!("gear") }),
+        // References and hints.
+        ("unknown field in ref", Mutation::AddField { path: "/features/2/remove/0", field: "bogus", value: json!(true) }),
+        ("unknown field in hint", Mutation::AddField { path: "/features/2/remove/0/hint", field: "bogus", value: json!(true) }),
+        ("unknown surface", Mutation::Replace { path: "/features/2/remove/0/hint/surface", value: json!("hyperbola") }),
+        ("bad hint feature id", Mutation::Replace { path: "/features/2/remove/0/hint/feature", value: json!("F0") }),
+        // Sketch entities.
+        ("unknown field on entity", Mutation::AddField { path: "/features/0/entities/0", field: "bogus", value: json!(true) }),
+        ("unknown field in line shape", Mutation::AddField { path: "/features/0/entities/0/line", field: "bogus", value: json!(1) }),
+        ("unknown entity variant", Mutation::Replace { path: "/features/0/entities/0", value: json!({"trapezoid": {"p0": ["0", "0"]}}) }),
+        // Plane and FacePlane.
+        ("unknown field in face plane", Mutation::AddField { path: "/features/4/plane", field: "bogus", value: json!(1) }),
+        ("unknown plane variant", Mutation::Replace { path: "/features/4/plane", value: json!({"cone": {"r": "1"}}) }),
+        // Extrude profiles and extent.
+        ("unknown profiles selector", Mutation::Replace { path: "/features/1/profiles", value: json!("some") }),
+        ("unknown field in distance extent", Mutation::AddField { path: "/features/1/extent", field: "bogus", value: json!(1) }),
+        ("unknown extent variant", Mutation::Replace { path: "/features/1/extent", value: json!({"chamfer": "1 mm"}) }),
+        ("unknown op", Mutation::Replace { path: "/features/1/op", value: json!("subtract") }),
+        // Draft.
+        ("unknown field in draft", Mutation::AddField { path: "/features/3", field: "bogus", value: json!(true) }),
+        ("unknown draft mode", Mutation::Replace { path: "/features/3/mode", value: json!("some_walls") }),
+        ("unknown neutral plane", Mutation::Replace { path: "/features/3/neutral", value: json!("ZW") }),
+        // Shell.
+        ("unknown field in shell", Mutation::AddField { path: "/features/2", field: "bogus", value: json!(true) }),
+        ("unknown shell side", Mutation::Replace { path: "/features/2/side", value: json!("centre") }),
+        // Pattern.
+        ("unknown field in linear pattern", Mutation::AddField { path: "/features/6/linear", field: "bogus", value: json!(1) }),
+        ("bad linear axis", Mutation::Replace { path: "/features/6/linear/dir1", value: json!("W") }),
+        ("unknown field in circular pattern", Mutation::AddField { path: "/features/15/circular", field: "bogus", value: json!(1) }),
+        ("bad circular equal type", Mutation::Replace { path: "/features/15/circular/equal", value: json!("yes") }),
+        // Fillet and snap.
+        ("unknown field in fillet", Mutation::AddField { path: "/features/13", field: "bogus", value: json!(true) }),
+        ("unknown field in snap", Mutation::AddField { path: "/features/14", field: "bogus", value: json!(true) }),
+        ("missing required snap field", Mutation::RemoveField { path: "/features/14", field: "new_body" }),
+        // Constraints must be objects.
+        ("string constraint", Mutation::AddField { path: "/features/0", field: "constraints", value: json!(["coincident"]) }),
+    ];
+
+    for (name, mutation) in &mutations {
+        let mut value = fixture_value();
+        apply_mutation(&mut value, mutation);
+        let result: Result<FeatureTree, _> = serde_json::from_value(value);
+        assert!(result.is_err(), "mutation `{name}` must be rejected");
+    }
+}
+
+/// Every feature kind and every variant the lid fixture does not use.
+fn variants_value() -> Value {
+    json!({
+        "schema": "ftree-tree/1",
+        "units": { "length": "in", "angle": "rad" },
+        "part": { "name": "variants", "material": "PLA", "pull": [1, 0, 0] },
+        "params": [
+            { "name": "A", "expr": "1 in", "kind": "length", "comment": "c" },
+            { "name": "B", "expr": "45 rad", "kind": "angle" },
+            { "name": "C", "expr": "3", "kind": "count" },
+            { "name": "D", "expr": "2", "kind": "ratio" }
+        ],
+        "features": [
+            { "id": "F1", "kind": "sketch", "plane": "XZ", "entities": [
+                { "arc": { "c": ["0", "0"], "p0": ["1", "0"], "p1": ["0", "1"], "ccw": true } },
+                { "point": { "p": ["2", "2"] } },
+                { "circle": { "c": ["3", "3"], "r": "4" }, "construction": true },
+                { "line": { "p0": ["0", "0"], "p1": ["1", "1"] }, "construction": true }
+            ], "constraints": [
+                { "kind": "coincident", "a": 0, "b": 1 },
+                { "horizontal": { "entity": 0 } }
+            ] },
+            { "id": "F2", "kind": "sketch", "plane": { "face": { "name": "F1:f", "hint": { "point": [0, 0, 0], "normal": [0, 0, 1], "tangent": [1, 0, 0], "surface": "cylinder", "feature": "F1" } }, "offset": "1 mm" }, "entities": [] },
+            { "id": "F3", "kind": "extrude", "name": "Sym", "suppressed": true, "parent": "F1", "sketch": "F1", "profiles": [0, 1], "op": "intersect", "extent": { "symmetric": "10 mm" }, "taper": "2 deg" },
+            { "id": "F4", "kind": "extrude", "sketch": "F1", "profiles": "all", "op": "new", "extent": { "two_sides": ["5", "7"] } },
+            { "id": "F5", "kind": "extrude", "sketch": "F1", "profiles": "all", "op": "join", "extent": "through_all", "flip": true, "intent": "boss" },
+            { "id": "F6", "kind": "extrude", "sketch": "F1", "profiles": "all", "op": "cut", "extent": { "to_face": { "name": "F5:top", "hint": { "point": [0, 0, 5], "surface": "cone" } } } },
+            { "id": "F7", "kind": "revolve", "sketch": "F1", "profiles": [2], "axis": "Y", "angle": "180 deg", "op": "new" },
+            { "id": "F8", "kind": "revolve", "sketch": "F1", "profiles": "all", "axis": { "sketch": "F1", "entity": 0 }, "angle": "360 deg", "op": "join" },
+            { "id": "F9", "kind": "revolve", "sketch": "F1", "profiles": "all", "axis": { "name": "F1:f", "hint": { "point": [1, 0, 0], "surface": "sphere" } }, "angle": "360 deg", "op": "cut" },
+            { "id": "F10", "kind": "draft", "mode": "faces", "faces": [{ "name": "F3:f", "hint": { "point": [1, 0, 0], "surface": "torus" } }], "neutral": { "name": "F3:top", "hint": { "point": [0, 0, 5], "surface": "bspline" } }, "pull": [0, 0, 1], "angle": "1 deg" },
+            { "id": "F11", "kind": "shell", "remove": [{ "name": "F3:f", "hint": { "point": [1, 0, 0], "surface": "circle" } }], "thickness": "2 mm", "side": "outside" },
+            { "id": "F12", "kind": "shell", "remove": [], "thickness": "2 mm", "side": "both" },
+            { "id": "F13", "kind": "fillet", "edges": [{ "name": "F3:top|F3:f", "hint": { "point": [1, 0, 5], "surface": "line" } }], "radius": "1 mm" },
+            { "id": "F15", "kind": "pattern", "seeds": ["F3"], "linear": { "dir1": "X", "n1": "2", "d1": "10", "dir2": { "sketch": "F1", "entity": 1 }, "n2": "3", "d2": "5" }, "skip": [1, 2] },
+            { "id": "F16", "kind": "pattern", "seeds": ["F3"], "circular": { "axis": { "name": "F1:f", "hint": { "point": [0, 0, 0] } }, "n": "4", "angle": "360 deg", "equal": true } },
+            { "id": "F17", "kind": "snap", "name": "Latch", "parent": "F3", "at": { "name": "F3:f", "hint": { "point": [1, 0, 0] } }, "direction": [0, 1, 0], "hook": [0, 0, -1], "length": "8 mm", "thickness": "1 mm", "width": "4 mm", "catch_depth": "1 mm", "catch_length": "2 mm", "base_height": "3 mm", "new_body": true, "body": "Body1" }
+        ]
+    })
+}
+
+#[test]
+fn variants_not_in_fixture_round_trip_to_the_same_json_value() {
+    let original = variants_value();
+    let tree: FeatureTree = serde_json::from_value(original.clone()).expect("parse variants document");
+    assert_eq!(tree.features.len(), 16);
+    let roundtripped = serde_json::to_value(&tree).expect("serialize variants tree");
+    assert_eq!(roundtripped, original);
+}
+
 #[test]
 fn json_schema_file_agrees_with_rust_types() {
+    let generated = ftree::json_schema();
+    if std::env::var("FTREE_BLESS").as_deref() == Ok("1") {
+        let mut text = serde_json::to_string_pretty(&generated).expect("format JSON Schema");
+        text.push('\n');
+        std::fs::write(SCHEMA_FILE, text).expect("write JSON Schema file");
+    }
     let text = std::fs::read_to_string(SCHEMA_FILE).expect("read JSON Schema file");
     let from_file: Value = serde_json::from_str(&text).expect("parse JSON Schema file");
-    assert_eq!(from_file, ftree::json_schema(), "schema file differs from ftree::json_schema(); regenerate it");
+    assert_eq!(from_file, generated, "schema file differs from ftree::json_schema(); run with FTREE_BLESS=1 to regenerate it");
+}
+
+fn assert_schema_is_strict(value: &Value, path: &str) {
+    match value {
+        Value::Object(map) => {
+            assert!(!map.contains_key("format"), "schema at {path} has a `format` keyword");
+            if let Some(kind) = map.get("type") {
+                match kind {
+                    Value::String(text) => assert_ne!(text, "null", "schema at {path} allows null"),
+                    Value::Array(items) => {
+                        for item in items {
+                            assert_ne!(item.as_str(), Some("null"), "schema at {path} allows null");
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            for (key, child) in map {
+                assert_schema_is_strict(child, &format!("{path}/{key}"));
+            }
+        }
+        Value::Array(items) => {
+            for (index, item) in items.iter().enumerate() {
+                assert_schema_is_strict(item, &format!("{path}/{index}"));
+            }
+        }
+        _ => {}
+    }
+}
+
+#[test]
+fn json_schema_has_no_null_types_or_formats() {
+    assert_schema_is_strict(&ftree::json_schema(), "");
 }
