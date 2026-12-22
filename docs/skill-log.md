@@ -6,6 +6,8 @@
 - Removed the trailing blank line in `crates/dfm/Cargo.toml` after `git diff --check` found it.
 - The crate schema tests passed (3 tests), and the URL script returned HTTP 200 for all 10 source URLs before the interrupted full CI run.
 - The shared build lock and memory cap are required for the remaining Cargo checks.
+- Review found that several cited pages did not support the stored numbers. Re-read the pages, removed unsupported values, and marked generic or conflicting guidance low confidence with warning severity.
+- A test for two different pages on one host failed before the validator used normalized hosts. The same test and three other crate tests passed after the fix; the final scoped checks still need to run at the new head.
 
 ## 2026-12-21 T-4328
 

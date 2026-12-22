@@ -92,6 +92,8 @@ pub fn validate_rules(text: &str) -> Result<RuleSet, String> {
         let bounds = [rule.value.min, rule.value.nominal, rule.value.max];
         if bounds.iter().all(Option::is_none)
             || bounds.into_iter().flatten().any(|value| !value.is_finite() || value <= 0.0)
+            || (rule.unit == Unit::Percent && bounds.into_iter().flatten().any(|value| value > 100.0))
+            || (rule.unit == Unit::Deg && bounds.into_iter().flatten().any(|value| value >= 90.0))
             || rule.value.min.zip(rule.value.max).is_some_and(|(min, max)| min > max)
             || rule.value.min.zip(rule.value.nominal).is_some_and(|(min, nominal)| min > nominal)
             || rule.value.nominal.zip(rule.value.max).is_some_and(|(nominal, max)| nominal > max)
@@ -102,19 +104,19 @@ pub fn validate_rules(text: &str) -> Result<RuleSet, String> {
             return Err(format!("{id}: sources must be nonempty"));
         }
         let mut sources = HashSet::new();
+        let mut hosts = HashSet::new();
         for source in &rule.sources {
             let url = Url::parse(source).map_err(|_| format!("{id}: invalid source URL"))?;
-            if url.scheme() != "https"
-                || url.host_str().is_none()
-                || !url.username().is_empty()
-                || url.password().is_some()
-                || !sources.insert(source)
-            {
+            let host = url.host_str().ok_or_else(|| format!("{id}: invalid source URL"))?;
+            let host = host.strip_prefix("www.").unwrap_or(host).to_ascii_lowercase();
+            let page = format!("{}{}?{}", host, url.path().trim_end_matches('/'), url.query().unwrap_or(""));
+            if url.scheme() != "https" || !url.username().is_empty() || url.password().is_some() || !sources.insert(page) {
                 return Err(format!("{id}: source URLs must be distinct public HTTPS pages"));
             }
+            hosts.insert(host);
         }
-        if rule.confidence == Confidence::Confirmed && sources.len() < 2 {
-            return Err(format!("{id}: confirmed rules need two sources"));
+        if rule.confidence == Confidence::Confirmed && hosts.len() < 2 {
+            return Err(format!("{id}: confirmed rules need two distinct hosts"));
         }
         if rule.confidence == Confidence::Low && rule.severity != Severity::Warn {
             return Err(format!("{id}: low-confidence rules may only warn"));
@@ -158,7 +160,7 @@ mod tests {
         assert_eq!(rules.process, "injection-molding");
         assert!(rules.rules.len() >= 12);
         for id in [
-            "wall-thickness-nominal",
+            "wall-thickness-min",
             "wall-uniformity",
             "draft-smooth",
             "rib-thickness-ratio",
@@ -172,7 +174,45 @@ mod tests {
     }
 
     #[test]
+    fn real_rule_values_and_units_are_pinned() {
+        let document: Value = serde_json::from_str(HDPE).expect("real rules JSON");
+        let actual = document["rules"].as_array().expect("real rules array");
+        let expected = json!([
+            ["wall-thickness-min", {"min": 1.5}, "mm"],
+            ["wall-thickness-max", {"max": 5.08}, "mm"],
+            ["wall-uniformity", {"max": 10}, "percent"],
+            ["wall-transition-ratio", {"max": 3}, "ratio"],
+            ["draft-smooth", {"min": 1}, "deg"],
+            ["draft-textured-light", {"min": 3}, "deg"],
+            ["draft-textured-pm-t2", {"min": 5}, "deg"],
+            ["draft-rib", {"min": 0.5, "max": 1.5}, "deg"],
+            ["rib-thickness-ratio", {"max": 50}, "percent"],
+            ["rib-height-ratio", {"max": 3}, "ratio"],
+            ["rib-spacing", {"min": 2, "max": 3}, "ratio"],
+            ["rib-base-fillet", {"min": 0.25, "max": 0.5}, "ratio"],
+            ["boss-outer-diameter-ratio", {"nominal": 2}, "ratio"],
+            ["boss-wall-ratio", {"max": 60}, "percent"],
+            ["corner-radius-inside", {"min": 0.5}, "ratio"],
+            ["corner-radius-outside", {"min": 1.5}, "ratio"],
+            ["snap-fit-strain-single-assembly", {"max": 5}, "percent"],
+            ["shrinkage", {"min": 1.5, "nominal": 2, "max": 4}, "percent"],
+            ["gate-land-length", {"max": 0.75}, "mm"]
+        ]);
+        let expected = expected.as_array().expect("expected rules array");
+        assert_eq!(actual.len(), expected.len());
+        for (rule, reference) in actual.iter().zip(expected) {
+            assert_eq!(&rule["id"], &reference[0]);
+            assert_eq!(&rule["value"], &reference[1], "{} value", rule["id"]);
+            assert_eq!(&rule["unit"], &reference[2], "{} unit", rule["id"]);
+        }
+    }
+
+    #[test]
     fn confirmed_rules_need_two_distinct_sources() {
+        let mut same_host = sample();
+        same_host["rules"][0]["sources"] = json!(["https://EXAMPLE.org/a", "https://www.example.org/b#section"]);
+        assert!(check(same_host).is_err());
+
         let mut one = sample();
         one["rules"][0]["sources"] = json!(["https://example.org/a"]);
         assert!(check(one.clone()).is_err());
@@ -185,6 +225,10 @@ mod tests {
         let mut repeated = sample();
         repeated["rules"][0]["sources"] = json!(["https://example.org/a", "https://example.org/a"]);
         assert!(check(repeated).is_err());
+
+        let mut normalized_duplicate = sample();
+        normalized_duplicate["rules"][0]["sources"] = json!(["https://EXAMPLE.org/a/", "https://www.example.org/a#note"]);
+        assert!(check(normalized_duplicate).is_err());
     }
 
     #[test]
@@ -209,5 +253,30 @@ mod tests {
         let mut unknown_value = sample();
         unknown_value["rules"][0]["value"] = json!({"average": 2});
         assert!(check(unknown_value).is_err());
+
+        for value in [json!({"min": 0}), json!({"min": -1})] {
+            let mut invalid = sample();
+            invalid["rules"][0]["value"] = value;
+            assert!(check(invalid).is_err());
+        }
+
+        let mut percent = sample();
+        percent["rules"][0]["unit"] = json!("percent");
+        percent["rules"][0]["value"] = json!({"max": 101});
+        assert!(check(percent).is_err());
+
+        let mut empty_sources = sample();
+        empty_sources["rules"][0]["sources"] = json!([]);
+        assert!(check(empty_sources).is_err());
+
+        let mut outside = sample();
+        outside["rules"][0]["value"] = json!({"min": 1, "nominal": 3, "max": 2});
+        assert!(check(outside).is_err());
+
+        for id in ["Invalid", "bad--id", "-bad"] {
+            let mut invalid = sample();
+            invalid["rules"][0]["id"] = json!(id);
+            assert!(check(invalid).is_err());
+        }
     }
 }

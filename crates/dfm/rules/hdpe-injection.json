@@ -3,23 +3,21 @@
   "process": "injection-molding",
   "rules": [
     {
-      "id": "wall-thickness-nominal",
-      "title": "Nominal wall thickness",
+      "id": "wall-thickness-min",
+      "title": "Minimum wall thickness",
       "value": {
-        "min": 1.5,
-        "nominal": 2.5
+        "min": 1.5
       },
       "unit": "mm",
       "applies_to": [
         "wall"
       ],
       "sources": [
-        "https://www.protolabs.com/materials/hdpe/",
-        "https://www.fictiv.com/specifications/injection-molding"
+        "https://www.protolabs.com/materials/hdpe/"
       ],
-      "confidence": "confirmed",
-      "severity": "fail",
-      "note": "Default 2-3 mm is a project pick, not a source value."
+      "confidence": "low",
+      "severity": "warn",
+      "note": "Protolabs gives a 1.5 mm minimum for HDPE. Fictiv gives a wider 0.76-3.18 mm range of minimum values for HDPE; this guidance conflicts."
     },
     {
       "id": "wall-thickness-max",
@@ -32,12 +30,12 @@
         "wall"
       ],
       "sources": [
-        "https://www.protolabs.com/materials/hdpe/",
-        "https://www.fictiv.com/specifications/injection-molding"
+        "https://www.fictiv.com/specifications/injection-molding",
+        "https://protolabs.com/services/injection-molding/plastic-injection-molding/design-guidelines"
       ],
-      "confidence": "confirmed",
+      "confidence": "low",
       "severity": "warn",
-      "note": "PE range 0.76-5.08 mm. Thicker walls raise sink and cycle time."
+      "note": "Fictiv and Protolabs give 5.08 mm as the upper end for generic PE, not specifically HDPE."
     },
     {
       "id": "wall-uniformity",
@@ -51,12 +49,11 @@
         "part"
       ],
       "sources": [
-        "https://www.fictiv.com/specifications/injection-molding",
-        "https://www.fictiv.com/articles/hdpe-injection-molding"
+        "https://www.fictiv.com/specifications/injection-molding"
       ],
-      "confidence": "confirmed",
+      "confidence": "low",
       "severity": "warn",
-      "note": "Source conflict: one page says 10-15% steps. Strict 10% used."
+      "note": "Fictiv gives uniformity as plus or minus 10% from nominal for generic materials. This max is the one-sided deviation, not total spread; HDPE-specific guidance differs."
     },
     {
       "id": "wall-transition-ratio",
@@ -69,12 +66,11 @@
         "wall"
       ],
       "sources": [
-        "https://www.fictiv.com/specifications/injection-molding",
-        "https://www.fictiv.com/articles/hdpe-injection-molding"
+        "https://www.fictiv.com/specifications/injection-molding"
       ],
-      "confidence": "confirmed",
+      "confidence": "low",
       "severity": "warn",
-      "note": "Thick-to-thin ratio at a transition, no more than 3:1."
+      "note": "Fictiv gives 3:1 for generic wall transitions. Its HDPE article instead advises changes no greater than 10-15% of nominal wall; the guidance is not equivalent."
     },
     {
       "id": "draft-smooth",
@@ -88,10 +84,11 @@
       ],
       "sources": [
         "https://www.protolabs.com/materials/hdpe/",
-        "https://protolabs.com/services/injection-molding/plastic-injection-molding/design-guidelines"
+        "https://www.fictiv.com/articles/hdpe-injection-molding"
       ],
-      "confidence": "confirmed",
-      "severity": "fail"
+      "confidence": "low",
+      "severity": "warn",
+      "note": "Protolabs advises at least 1 degree per side for HDPE. Fictiv gives 0.5-1 per side for complex HDPE parts but prints percent signs for the angle; the guidance conflicts and the Fictiv unit is unclear."
     },
     {
       "id": "draft-textured-light",
@@ -108,11 +105,11 @@
       ],
       "confidence": "low",
       "severity": "warn",
-      "note": "Heavy texture needs 5 deg or more (see draft-textured-heavy)."
+      "note": "Generic Protolabs texture guidance; the page does not give an HDPE-specific value."
     },
     {
-      "id": "draft-textured-heavy",
-      "title": "Draft angle per side, heavy texture",
+      "id": "draft-textured-pm-t2",
+      "title": "Draft angle per side, PM-T2 texture",
       "value": {
         "min": 5
       },
@@ -124,7 +121,8 @@
         "https://protolabs.com/services/injection-molding/plastic-injection-molding/design-guidelines"
       ],
       "confidence": "low",
-      "severity": "warn"
+      "severity": "warn",
+      "note": "The Protolabs draft table labels the 5-degree PM-T2 row light texture, while its finish table calls PM-T2 medium bead blast. This is not HDPE-specific guidance."
     },
     {
       "id": "draft-rib",
@@ -142,14 +140,15 @@
         "https://firstmold.com/tips/rib-design/",
         "https://zetarmold.com/rib-design-in-plastic-injection-molding/"
       ],
-      "confidence": "confirmed",
-      "severity": "warn"
+      "confidence": "low",
+      "severity": "warn",
+      "note": "Firstmold gives 0.5-1 degree per side; Zetar gives 0.5-1.5 degrees. The upper ends conflict and neither is HDPE-specific."
     },
     {
       "id": "rib-thickness-ratio",
       "title": "Rib thickness as a share of wall",
       "value": {
-        "max": 60
+        "max": 50
       },
       "unit": "percent",
       "applies_to": [
@@ -157,15 +156,15 @@
       ],
       "sources": [
         "https://firstmold.com/tips/rib-design/",
-        "https://www.fictiv.com/specifications/injection-molding"
+        "https://zetarmold.com/rib-design-in-plastic-injection-molding/"
       ],
-      "confidence": "confirmed",
-      "severity": "fail",
-      "note": "Sources give 50-60% of wall; 40% on glossy faces."
+      "confidence": "low",
+      "severity": "warn",
+      "note": "Ratio to nominal wall. Zetar gives 40-50% for semi-crystalline PE, while Firstmold gives 50-60% for general plastics. Their ranges conflict; neither page is HDPE-specific."
     },
     {
       "id": "rib-height-ratio",
-      "title": "Rib height as a multiple of rib thickness",
+      "title": "Rib height as a multiple of nominal wall thickness",
       "value": {
         "max": 3
       },
@@ -177,15 +176,15 @@
         "https://firstmold.com/tips/rib-design/",
         "https://zetarmold.com/rib-design-in-plastic-injection-molding/"
       ],
-      "confidence": "confirmed",
+      "confidence": "low",
       "severity": "warn",
-      "note": "Sources conflict: 3x rib thickness vs 3x wall."
+      "note": "Firstmold gives 2.5-3 times nominal wall; Zetar gives at most 3 times nominal wall. Neither page states an HDPE-specific limit."
     },
     {
       "id": "rib-spacing",
       "title": "Rib spacing as a multiple of wall",
       "value": {
-        "min": 2.5,
+        "min": 2,
         "max": 3
       },
       "unit": "ratio",
@@ -193,17 +192,19 @@
         "rib"
       ],
       "sources": [
-        "https://firstmold.com/tips/rib-design/"
+        "https://firstmold.com/tips/rib-design/",
+        "https://zetarmold.com/rib-design-in-plastic-injection-molding/"
       ],
       "confidence": "low",
-      "severity": "warn"
+      "severity": "warn",
+      "note": "Ratio to nominal wall. Firstmold gives 2-3; Zetar gives at least 2 with no upper end. Neither page states an HDPE-specific range."
     },
     {
       "id": "rib-base-fillet",
       "title": "Rib base fillet as a multiple of wall",
       "value": {
-        "min": 0.5,
-        "max": 1
+        "min": 0.25,
+        "max": 0.5
       },
       "unit": "ratio",
       "applies_to": [
@@ -211,11 +212,12 @@
         "corner"
       ],
       "sources": [
-        "https://firstmold.com/tips/rib-design/"
+        "https://firstmold.com/tips/rib-design/",
+        "https://zetarmold.com/rib-design-in-plastic-injection-molding/"
       ],
       "confidence": "low",
       "severity": "warn",
-      "note": "Other sources give 0.25-0.5x wall."
+      "note": "Radius divided by nominal wall. Both sources give 0.25-0.5, but neither gives an HDPE-specific range."
     },
     {
       "id": "boss-outer-diameter-ratio",
@@ -231,7 +233,8 @@
         "https://www.fictiv.com/specifications/injection-molding"
       ],
       "confidence": "low",
-      "severity": "warn"
+      "severity": "warn",
+      "note": "Fictiv gives outer diameter twice the inner diameter for general injection molding, not specifically HDPE; nominal means a target, not a strict bound."
     },
     {
       "id": "boss-wall-ratio",
@@ -247,7 +250,8 @@
         "https://www.fictiv.com/specifications/injection-molding"
       ],
       "confidence": "low",
-      "severity": "warn"
+      "severity": "warn",
+      "note": "Fictiv gives boss wall at 60% of nominal wall for general injection molding, not specifically HDPE."
     },
     {
       "id": "corner-radius-inside",
@@ -264,7 +268,8 @@
         "https://www.protolabs.com/resources/design-tips/cutting-corners-on-injection-molded-parts/"
       ],
       "confidence": "low",
-      "severity": "warn"
+      "severity": "warn",
+      "note": "Protolabs gives at least 0.5 times adjacent wall for generic molded corners. Fictiv HDPE guidance gives at least 0.25; sources differ."
     },
     {
       "id": "corner-radius-outside",
@@ -281,7 +286,8 @@
         "https://www.protolabs.com/resources/design-tips/cutting-corners-on-injection-molded-parts/"
       ],
       "confidence": "low",
-      "severity": "warn"
+      "severity": "warn",
+      "note": "Protolabs gives at least 1.5 times nearest wall for generic molded corners. Fictiv HDPE guidance gives at least 0.25 for corners generally."
     },
     {
       "id": "snap-fit-strain-single-assembly",
@@ -294,29 +300,11 @@
         "snap-fit"
       ],
       "sources": [
-        "https://fabcon.com/articles/product-development-design/dfm-principles-injection-molded-enclosures/",
         "https://dsrhardware.com/snap-fit-joints/"
-      ],
-      "confidence": "confirmed",
-      "severity": "fail",
-      "note": "Sources list PE/HDPE at 5-8%. The low end is used. An engineering.com worked example uses 4%."
-    },
-    {
-      "id": "snap-fit-strain-multi-cycle",
-      "title": "Snap-fit allowable strain, repeated assembly",
-      "value": {
-        "max": 4
-      },
-      "unit": "percent",
-      "applies_to": [
-        "snap-fit"
-      ],
-      "sources": [
-        "https://fabcon.com/articles/product-development-design/dfm-principles-injection-molded-enclosures/"
       ],
       "confidence": "low",
       "severity": "warn",
-      "note": "One source gives 2-4% for multi-cycle use of PP/HDPE."
+      "note": "DSR lists 5-8% allowable strain for PE/HDPE snap fits. The low end is a conservative warning threshold; one publisher supports it, and the page does not separate repeated from single assembly."
     },
     {
       "id": "shrinkage",
