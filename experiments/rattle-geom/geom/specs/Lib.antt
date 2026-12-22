@@ -1,4 +1,4 @@
--- What the contracts of tapered_box say. A reader needs only these and src/lib.rt.
+-- What the contracts of tapered_box and open_shell say. A reader needs only these and src/lib.rt.
 
 from RattleGenerated.Prelude use
     Bool, List, Some, [], cond, eqb, false, length, ltb, max, min, not, true, ℕ, ⊤, ◌&&◌, ◌+◌, ◌*◌, ◌-◌,
@@ -64,3 +64,29 @@ highest [] = []
 highest ((x ∷ y ∷ z ∷ []) ∷ []) = [ x, y, z ]
 highest ((x ∷ y ∷ z ∷ []) ∷ rest) = upper x y z (highest rest)
 highest (_ ∷ _) = []
+
+-- The inputs that give no shell.
+abbrev pub RefusedShell : ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+RefusedShell w d h t f =
+    (w ≡ 0) ⊎ (d ≡ 0) ⊎ (h ≡ 0) ⊎ (t ≡ 0) ⊎ (f ≡ 0) ⊎ (1000000 < w) ⊎ (1000000 < d) ⊎ (1000000 < h)
+        ⊎ (w ≤ t * 2) ⊎ (d ≤ t * 2) ⊎ (h ≤ f)
+
+-- Outer bottom, outer top, cavity floor, cavity top.
+abbrev pub shell_corners : ℕ → ℕ → ℕ → ℕ → ℕ → List (List ℕ)
+shell_corners w d h t f =
+    [ [ 0, 0, 0 ], [ w, 0, 0 ], [ w, d, 0 ], [ 0, d, 0 ],
+      [ 0, 0, h ], [ w, 0, h ], [ w, d, h ], [ 0, d, h ],
+      [ t, t, f ], [ w - t, t, f ], [ w - t, d - t, f ], [ t, d - t, f ],
+      [ t, t, h ], [ w - t, t, h ], [ w - t, d - t, h ], [ t, d - t, h ] ]
+
+-- The 28 triangles of the boundary, counter-clockwise from outside the solid: the outer bottom (2),
+-- the outer walls (8), the cavity floor (2), the inner walls (8) and the rim (8).
+abbrev pub shell_triangles : List (List ℕ)
+shell_triangles =
+    [ [ 0, 2, 1 ], [ 0, 3, 2 ],
+      [ 0, 1, 5 ], [ 0, 5, 4 ], [ 1, 2, 6 ], [ 1, 6, 5 ], [ 2, 3, 7 ], [ 2, 7, 6 ], [ 3, 0, 4 ], [ 3, 4, 7 ],
+      [ 8, 9, 10 ], [ 8, 10, 11 ],
+      [ 8, 13, 9 ], [ 8, 12, 13 ], [ 9, 14, 10 ], [ 9, 13, 14 ], [ 10, 15, 11 ], [ 10, 14, 15 ],
+      [ 11, 12, 8 ], [ 11, 15, 12 ],
+      [ 4, 5, 13 ], [ 4, 13, 12 ], [ 5, 6, 14 ], [ 5, 14, 13 ], [ 6, 7, 15 ], [ 6, 15, 14 ],
+      [ 7, 4, 12 ], [ 7, 12, 15 ] ]

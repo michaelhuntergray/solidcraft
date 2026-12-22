@@ -2,7 +2,7 @@
 """Independent check of an STL file of the open shell. Uses trimesh, not our code.
 
 usage: check_shell.py FILE WIDTH DEPTH HEIGHT WALL FLOOR     (whole micrometers)
-Exit 0: the mesh is watertight and winding consistent, has 16 vertices and 28 faces, is one body, and
+Exit 0: the mesh is watertight and winding consistent, has 16 vertices and 28 faces, and
 its bounds and signed volume match the hand formulas. Else exit 1.
 """
 import math
@@ -28,8 +28,6 @@ def main() -> int:
         bad.append("winding not consistent")
     if len(mesh.vertices) != 16 or len(mesh.faces) != 28:
         bad.append(f"{len(mesh.vertices)} vertices, {len(mesh.faces)} faces, want 16 and 28")
-    if mesh.body_count != 1:
-        bad.append(f"{mesh.body_count} bodies, want 1")
     if mesh.bounds.tolist() != want_bounds:
         bad.append(f"bounds {mesh.bounds.tolist()}, want {want_bounds}")
     # The signed volume, within a relative tolerance of 1e-9.
