@@ -94,6 +94,22 @@ pub fn run() -> bool {
     all = crate::expect(87, judge::judge(Some(9), Limit { min: Some(10), max: Some(10), binding: false }), Outcome::Warn) && all;
     all = crate::expect(88, judge::judge(Some(10), Limit { min: Some(10), max: Some(10), binding: false }), Outcome::Pass) && all;
     all = crate::expect(89, judge::judge(Some(11), Limit { min: Some(10), max: Some(10), binding: false }), Outcome::Warn) && all;
+    all = crate::expect(90, judge::judge(Some(0), Limit { min: None, max: Some(0), binding: true }), Outcome::Pass) && all;
+    all = crate::expect(91, judge::judge(Some(1), Limit { min: None, max: Some(0), binding: true }), Outcome::Fail) && all;
+    all = crate::expect(92, judge::judge(Some(4294967294), Limit { min: Some(4294967295), max: None, binding: true }), Outcome::Fail) && all;
+    all = crate::expect(93, judge::judge(Some(4294967295), Limit { min: Some(4294967295), max: None, binding: true }), Outcome::Pass) && all;
+    all = crate::expect(94, judge::judge_ratio(Some(1), Some(3), Limit { min: Some(334), max: None, binding: true }), Outcome::Fail) && all;
+    all = crate::expect(95, judge::judge_ratio(Some(1), Some(4), Limit { min: Some(500), max: Some(500), binding: true }), Outcome::Fail) && all;
+    all = crate::expect(96, judge::judge_ratio(Some(2), Some(4), Limit { min: Some(500), max: Some(500), binding: true }), Outcome::Pass) && all;
+    all = crate::expect(97, judge::judge_ratio(Some(3), Some(4), Limit { min: Some(500), max: Some(500), binding: true }), Outcome::Fail) && all;
+    all = crate::expect(98, judge::judge(Some(0), Limit { min: None, max: Some(0), binding: false }), Outcome::Pass) && all;
+    all = crate::expect(99, judge::judge(Some(1), Limit { min: None, max: Some(0), binding: false }), Outcome::Warn) && all;
+    all = crate::expect(100, judge::judge(Some(4294967294), Limit { min: Some(4294967295), max: None, binding: false }), Outcome::Warn) && all;
+    all = crate::expect(101, judge::judge(Some(4294967295), Limit { min: Some(4294967295), max: None, binding: false }), Outcome::Pass) && all;
+    all = crate::expect(102, judge::judge_ratio(Some(1), Some(3), Limit { min: Some(334), max: None, binding: false }), Outcome::Warn) && all;
+    all = crate::expect(103, judge::judge_ratio(Some(1), Some(4), Limit { min: Some(500), max: Some(500), binding: false }), Outcome::Warn) && all;
+    all = crate::expect(104, judge::judge_ratio(Some(2), Some(4), Limit { min: Some(500), max: Some(500), binding: false }), Outcome::Pass) && all;
+    all = crate::expect(105, judge::judge_ratio(Some(3), Some(4), Limit { min: Some(500), max: Some(500), binding: false }), Outcome::Warn) && all;
     all
 }
-pub const COUNT: u32 = 90;
+pub const COUNT: u32 = 106;

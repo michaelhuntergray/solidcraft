@@ -1,0 +1,33 @@
+from RattleGenerated.Prelude use ThisTarget, ◌≡◌
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.b3.crate.given use has_issue-given, lookup-given, required_match-given, parse-given, judge_lines-given
+from Rattle.b3.specs use issue, collect, exists_required, fields, verdicts
+from Rattle.b3.types use Field
+from RattleGenerated.Prelude use None, ◌++◌
+
+abbrev pub has_issue {𝓁} : has_issue-given {𝓁, _}
+has_issue = record {
+  loop-entry = λ now. issue now.failure now.entry-iterator ≡ issue now.failure now.results.now;
+}
+
+abbrev pub lookup {𝓁} : lookup-given {𝓁, _}
+lookup = record {
+  loop-entry = λ now. collect now.id now.found now.entry-iterator ≡ collect now.id None now.results.now;
+}
+
+abbrev pub required_match {𝓁} : required_match-given {𝓁, _}
+required_match = record {
+  loop-id = λ now. exists_required now.missing now.id-iterator now.results.now ≡
+                   exists_required now.missing now.required.now now.results.now;
+}
+
+abbrev pub parse {𝓁} : parse-given {𝓁, _}
+parse = record {
+  loop-byte = λ now. now.out ++ fields now.field now.byte-iterator ≡ fields Field.Empty now.line.now;
+}
+
+abbrev pub judge_lines {𝓁} : judge_lines-given {𝓁, _}
+judge_lines = record {
+  loop-line = λ now. now.judgments ++ verdicts now.line-iterator ≡ verdicts now.lines.now;
+}

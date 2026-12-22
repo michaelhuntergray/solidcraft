@@ -1,0 +1,5 @@
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from native.List use length-map
+from std.List use append_assoc, append-nil
+
+pub ruleset default_tactic = (with_elements, length-map, append_assoc, append-nil)

@@ -1,0 +1,213 @@
+#![targets("x86_64-linux")]
+use judge::Outcome;
+
+#[derive(Clone, Copy)]
+pub enum Item { Judged(Outcome), NotApplicable }
+
+#[derive(Clone, Copy)]
+pub enum Status { Ok, Failed, NotChecked }
+
+#[total]
+fn has_issue(results: &[(u32, Item)], failure: bool) -> bool
+    ensures found { result ≡ specs.issue failure results.now }
+{
+    for &entry in results {
+        let hit = match entry.1 {
+            Item::Judged(Outcome::Fail) => failure,
+            Item::Judged(Outcome::NotChecked) => !failure,
+            _ => false,
+        };
+        if hit { return true; }
+    }
+    false
+}
+
+#[total]
+fn merge(previous: Option<Item>, next: Item) -> Item
+    ensures combined { result ≡ specs.combine previous next }
+{
+    match (previous, next) {
+        (Some(Item::Judged(a)), Item::Judged(b)) => Item::Judged(judge::worst(a, b)),
+        (Some(item), Item::NotApplicable) => item,
+        _ => next,
+    }
+}
+
+#[total]
+pub fn lookup(id: u32, results: &[(u32, Item)]) -> Option<Item>
+    ensures folded { result ≡ specs.collect id None results.now }
+{
+    let mut found = None;
+    for &entry in results {
+        if id == entry.0 {
+            found = Some(merge(found, entry.1));
+        }
+    }
+    found
+}
+
+#[total]
+fn required_match(required: &[u32], results: &[(u32, Item)], missing: bool) -> bool
+    ensures found { result ≡ specs.exists_required missing required.now results.now }
+{
+    for &id in required {
+        let hit = match lookup(id, results) {
+            None => missing,
+            Some(Item::Judged(_)) => !missing,
+            Some(Item::NotApplicable) => false,
+        };
+        if hit { return true; }
+    }
+    false
+}
+
+#[total]
+pub fn report(required: &[u32], results: &[(u32, Item)]) -> Status
+    ensures status { result ≡ specs.status required.now results.now }
+{
+    if has_issue(results, true) {
+        Status::Failed
+    } else if required.is_empty() || results.is_empty() || required_match(required, results, true) {
+        Status::NotChecked
+    } else if has_issue(results, false) || !required_match(required, results, false) {
+        Status::NotChecked
+    } else {
+        Status::Ok
+    }
+}
+
+#[derive(Clone, Copy)]
+pub enum Field { Empty, Missing, Number(u32), Invalid }
+
+#[total]
+fn extend(field: Field, byte: u8) -> Field
+    ensures digit { result ≡ specs.extend field byte }
+{
+    if byte == b'-' {
+        match field {
+            Field::Empty => Field::Missing,
+            _ => Field::Invalid,
+        }
+    } else if byte >= b'0' && byte <= b'9' {
+        let digit = (byte - b'0') as u32;
+        match field {
+            Field::Empty => Field::Number(digit),
+            Field::Number(n) => {
+                let value = (n as u64) * 10 + (digit as u64);
+                if value <= 4294967295 { Field::Number(value as u32) } else { Field::Invalid }
+            },
+            _ => Field::Invalid,
+        }
+    } else {
+        Field::Invalid
+    }
+}
+
+#[total]
+pub fn parse(line: &[u8]) -> Vec<Field>
+    ensures fields { result ≡ specs.fields types.Field.Empty line.now }
+{
+    let mut out = Vec::new();
+    let mut field = Field::Empty;
+    for &byte in line {
+        if byte == b' ' {
+            out.push(field);
+            field = Field::Empty;
+        } else {
+            field = extend(field, byte);
+        }
+    }
+    out.push(field);
+    out
+}
+
+#[total]
+fn number(field: Field) -> Option<u32>
+    ensures { result ≡ specs.number field }
+{
+    match field { Field::Number(n) => Some(n), _ => None }
+}
+
+#[total]
+fn valid(field: Field) -> bool
+    ensures { result ≡ specs.valid field }
+{
+    match field {
+        Field::Number(_) | Field::Missing => true,
+        _ => false,
+    }
+}
+
+#[total]
+fn compare(value: Field, whole: Option<Field>, low: Field, high: Field, flag: Field) -> Outcome
+    ensures verdict { result ≡ specs.compare value whole low high flag }
+{
+    let binding = match flag {
+        Field::Number(0) => false,
+        Field::Number(1) => true,
+        _ => return Outcome::NotChecked,
+    };
+    if !valid(low) || !valid(high) { return Outcome::NotChecked; }
+    let limit = judge::Limit { min: number(low), max: number(high), binding };
+    match whole {
+        None => judge::judge(number(value), limit),
+        Some(w) => judge::judge_ratio(number(value), number(w), limit),
+    }
+}
+
+#[total]
+fn decode(field: Field) -> Option<Outcome>
+    ensures { result ≡ specs.decode field }
+{
+    match field {
+        Field::Number(0) => Some(Outcome::Pass),
+        Field::Number(1) => Some(Outcome::Warn),
+        Field::Number(2) => Some(Outcome::Fail),
+        Field::Number(3) => Some(Outcome::NotChecked),
+        _ => None,
+    }
+}
+
+#[total]
+fn pair(a: Field, b: Field) -> Outcome
+    ensures verdict { result ≡ specs.pair a b }
+{
+    match (decode(a), decode(b)) {
+        (Some(x), Some(y)) => judge::worst(x, y),
+        _ => Outcome::NotChecked,
+    }
+}
+
+#[total]
+fn evaluate(f: &[Field]) -> Outcome
+    ensures verdict { result ≡ specs.evaluate f.now }
+{
+    if f.len() == 5 && number(f[0]) == Some(0) {
+        compare(f[1], None, f[2], f[3], f[4])
+    } else if f.len() == 6 && number(f[0]) == Some(1) {
+        compare(f[1], Some(f[2]), f[3], f[4], f[5])
+    } else if f.len() == 3 && number(f[0]) == Some(2) {
+        pair(f[1], f[2])
+    } else {
+        Outcome::NotChecked
+    }
+}
+
+#[total]
+pub fn judge_line(line: &[u8]) -> Outcome
+    ensures verdict { result ≡ specs.verdict line.now }
+{
+    evaluate(parse(line).as_slice())
+}
+
+#[total]
+pub fn judge_lines(lines: &[Vec<u8>]) -> Vec<Outcome>
+    ensures ordered { result ≡ specs.verdicts lines.now }
+    ensures count { length result ≡ length lines.now }
+{
+    let mut judgments = Vec::new();
+    for line in lines {
+        judgments.push(judge_line(line.as_slice()));
+    }
+    judgments
+}
