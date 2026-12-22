@@ -1,5 +1,12 @@
 # Skill log
 
+## 2026-12-21 T-4346
+
+- Merged the rules branch and current `origin/main` into the DFM crate branch.
+- Removed the trailing blank line in `crates/dfm/Cargo.toml` after `git diff --check` found it.
+- The crate schema tests passed (3 tests), and the URL script returned HTTP 200 for all 10 source URLs before the interrupted full CI run.
+- The shared build lock and memory cap are required for the remaining Cargo checks.
+
 ## 2026-12-21 T-4328
 
 - Ran `node --test scripts/mcp/smoke.test.mjs` after writing the fake stdio MCP server test, then after the smoke script.
