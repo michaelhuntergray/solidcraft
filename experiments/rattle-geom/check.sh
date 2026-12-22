@@ -8,9 +8,10 @@ cd "$(dirname "$0")"
 TRIMESH=trimesh==5.2.5
 jobs=${JOBS:-2}
 work=$(mktemp -d)
+fault=
+trap 'rm -rf "$work"; [ -z "$fault" ] || rm -rf "$fault"' EXIT
 # Inside the module, so that the fault copies reuse the built standard library.
 fault=$(mktemp -d fault.XXXXXX)
-trap 'rm -rf "$work" "$fault"' EXIT
 
 fail() { echo "FAILED: $*" >&2; exit 1; }
 bzl() { ${BUILD_WRAPPER:+"$BUILD_WRAPPER"} bazel "$@"; }
@@ -56,6 +57,17 @@ grep -q 'not watertight' "$work/open.log" || fail "the open mesh was refused for
 cat "$work/open.log"
 
 echo "== 5. planted faults: each one must fail its theorem"
+# theorem_fails_on LOG TARGET GOAL: true only if LOG has the failed theorem step of TARGET, and the
+# diagnostic of tapered_box in it lists GOAL on its own goal line.
+theorem_fails_on() {
+    awk -v step="Checking the theorem of $2 failed:" -v goal="^    goal $3, line [0-9]+ : " '
+        /^ERROR: / { at = index($0, step) ? 1 : 0; next }
+        at && /^error: / { at = /^error: `tapered_box` has goals that its tactic/ ? 2 : 1; next }
+        /^found [0-9]+ error/ { at = 0 }
+        at == 2 && $0 ~ goal { found = 1 }
+        END { exit !found }
+    ' "$1"
+}
 # plant NAME SED_SCRIPT GOAL: break a copy of geom; its build must fail on the goal of that clause.
 plant() {
     local dir="$fault/$1" log="$work/$1.log"
@@ -63,12 +75,11 @@ plant() {
     cp -r geom "$dir/geom"
     sed -i "$2" "$dir/geom/src/lib.rt"
     ! cmp -s geom/src/lib.rt "$dir/geom/src/lib.rt" || fail "the fault $1 was not planted"
-    if bzl build --jobs="$jobs" "//$dir/geom:geom" >"$log" 2>&1; then
-        cat "$log"
-        fail "the build passed with the fault $1"
-    fi
+    local status=0
+    bzl build --jobs="$jobs" "//$dir/geom:geom" >"$log" 2>&1 || status=$?
     cat "$log"
-    grep -qE "goal $3([^[:alnum:]_-]|\$)" "$log" || fail "fault $1: the build failed, but not on $3"
+    [ "$status" = 1 ] || fail "fault $1: the build gave exit $status, want 1"
+    theorem_fails_on "$log" "//$dir/geom:geom" "$3" || fail "fault $1: the theorem did not fail on $3"
 }
 plant reversed 's/\[0, 2, 1\],/[0, 1, 2],/' returns-clause-closed
 # The edge pairing holds for no faces at all: only the triangle list refuses this one.
