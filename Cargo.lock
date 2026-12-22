@@ -2613,6 +2613,8 @@ dependencies = [
  "serde",
  "serde_json",
  "solidcraft-doc",
+ "solidcraft-engine",
+ "solidcraft-engine-app",
 ]
 
 [[package]]
