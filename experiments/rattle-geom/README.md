@@ -1,10 +1,13 @@
-# rattle-geom (T-4537, B10)
+# rattle-geom (T-4537 and T-4560, B10)
 
 A test of geometry in Rattle. It is not the product path: decision D1 gives the product geometry to
 Solidcraft.
 
 `tapered_box(width, depth, height, inset)` returns a triangle mesh in whole micrometers: 8 vertices,
 12 triangles.
+
+`open_shell(width, depth, height, wall, floor)` returns an open box with straight walls and a floor, as a
+closed triangle mesh: 16 vertices, 28 triangles (outer walls, inner walls, floor, rim).
 
 ## What is proved
 
@@ -16,19 +19,24 @@ Solidcraft.
 | `closed` | each directed edge of a face is used once, and once in the opposite direction |
 | `bounds` | the smallest and largest vertex coordinates are 0 and the size from the parameters |
 
+`open_shell` has the same five contracts, with these differences: `None` exactly if a size (also
+`wall` or `floor`) is 0, a side is above 1,000,000, `2 * wall` is not smaller than the width and the
+depth, or `floor` is not smaller than the height; 16 vertices and 28 triangles.
+
 The contracts are in [lib.rt](geom/src/lib.rt), their words in [Lib.antt](geom/specs/Lib.antt). There is no
 hand-written proof, no axiom and no `requires`.
 
 ## Limits
 
-- **The triangle list is a constant.** The `closed` proof is about that one list. It shows that each
+- **Each triangle list is a constant.** A `closed` proof is about that one list. It shows that each
   face edge joins two different existing vertices and is used once in each direction. It shows nothing
   about code that makes triangles. A test of the list can check the same property.
 - `closed` does not say that the faces point outward, that the surface is in one piece, or that it
   does not cross itself. The trimesh check measures the volume for three parameter sets only.
 - **The STL writer ([stl](stl/src/main.rt)) has no contract and is built with `proved = False`.** The proofs say
   nothing about the text of the file.
-- The open shell is not here.
+- No contract says that the cavity of the shell is inside the outer walls. The trimesh check measures
+  the volume for three parameter sets only.
 
 ## Run
 

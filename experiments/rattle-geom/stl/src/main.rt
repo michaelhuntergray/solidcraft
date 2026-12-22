@@ -1,9 +1,10 @@
-//! Writes the tapered box to stdout as an ASCII STL file. Unit: micrometer.
+//! Writes a mesh to stdout as an ASCII STL file. Unit: micrometer.
 //!
 //! This writer has no contract: the proofs say nothing about the text that it writes.
-//! `tests/check_stl.py` reads that text back and checks it.
+//! `tests/check_stl.py` and `tests/check_shell.py` read that text back and check it.
 //!
-//! Usage: stl WIDTH DEPTH HEIGHT INSET
+//! Usage: stl WIDTH DEPTH HEIGHT INSET          (tapered box)
+//!        stl WIDTH DEPTH HEIGHT WALL FLOOR     (open shell)
 
 use std::process::ExitCode;
 
@@ -17,16 +18,20 @@ fn main() -> ExitCode {
             Err(_) => return usage(),
         }
     }
-    let (Some(&width), Some(&depth), Some(&height), Some(&inset), None) =
-        (sizes.get(0), sizes.get(1), sizes.get(2), sizes.get(3), sizes.get(4))
+    let (Some(&width), Some(&depth), Some(&height), Some(&fourth), None) =
+        (sizes.get(0), sizes.get(1), sizes.get(2), sizes.get(3), sizes.get(5))
     else {
         return usage();
     };
-    let Some(mesh) = geom::tapered_box(width, depth, height, inset) else {
+    let (name, mesh) = match sizes.get(4) {
+        None => ("tapered_box", geom::tapered_box(width, depth, height, fourth)),
+        Some(&floor) => ("open_shell", geom::open_shell(width, depth, height, fourth, floor)),
+    };
+    let Some(mesh) = mesh else {
         eprintln!("no mesh for these sizes");
         return ExitCode::from(1);
     };
-    println!("solid tapered_box");
+    println!("solid {name}");
     for face in &mesh.faces {
         // trimesh computes the normals from the vertex order.
         println!("facet normal 0 0 0");
@@ -40,12 +45,12 @@ fn main() -> ExitCode {
         println!("endloop");
         println!("endfacet");
     }
-    println!("endsolid tapered_box");
+    println!("endsolid {name}");
     ExitCode::from(0)
 }
 
 #[unconfined]
 fn usage() -> ExitCode {
-    eprintln!("usage: stl WIDTH DEPTH HEIGHT INSET");
+    eprintln!("usage: stl WIDTH DEPTH HEIGHT INSET | stl WIDTH DEPTH HEIGHT WALL FLOOR");
     ExitCode::from(2)
 }

@@ -1,7 +1,13 @@
-//! T-4537: a closed tapered box as a triangle mesh, in whole micrometers.
+//! T-4537 and T-4560: a closed tapered box and a closed open shell as triangle meshes, in whole
+//! micrometers.
 //!
-//! The base is `width` x `depth` at z = 0. The top, at z = `height`, is smaller by `inset` on each
-//! side. The triangle list is a constant: the closedness proof is about that one list.
+//! Tapered box: the base is `width` x `depth` at z = 0. The top, at z = `height`, is smaller by `inset` on each
+//! side.
+//!
+//! Open shell: a box of `width` x `depth` x `height`, open at the top, with side walls `wall` thick and
+//! a floor `floor` thick. All walls are straight.
+//!
+//! Each triangle list is a constant: the closedness proofs are about those two lists.
 
 #![targets("x86_64-linux")]
 
@@ -74,6 +80,96 @@ pub fn tapered_box(width: u32, depth: u32, height: u32, inset: u32) -> Option<Me
         [2, 7, 6],
         [3, 0, 4],
         [3, 4, 7],
+    ]);
+    Some(Mesh { vertices, faces })
+}
+
+/// `None` exactly if a size is 0, if a side is above 1,000,000, if `2 * wall` is not smaller than both
+/// the width and the depth, or if the floor is not smaller than the height.
+#[total]
+pub fn open_shell(width: u32, depth: u32, height: u32, wall: u32, floor: u32) -> Option<Mesh>
+    ensures refused {
+        result ≡ None ↔ specs.RefusedShell width depth height wall floor
+    }
+    ensures shape {
+        (m : types.Mesh) → result ≡ Some m →
+            m.vertices ≡ specs.shell_corners width depth height wall floor
+    }
+    ensures triangles {
+        (m : types.Mesh) → result ≡ Some m →
+            m.faces ≡ specs.shell_triangles
+    }
+    ensures closed {
+        (m : types.Mesh) → result ≡ Some m →
+            specs.closed (length m.vertices) m.faces ≡ true
+    }
+    ensures bounds {
+        (m : types.Mesh) → result ≡ Some m →
+            (specs.lowest m.vertices ≡ [ 0, 0, 0 ]) × (specs.highest m.vertices ≡ [ width, depth, height ])
+    }
+{
+    if width == 0 || depth == 0 || height == 0 || wall == 0 || floor == 0 {
+        return None;
+    }
+    if width > 1_000_000 || depth > 1_000_000 || height > 1_000_000 {
+        return None;
+    }
+    // In u64, so that no `wall` can overflow.
+    let twice = (wall as u64) * 2;
+    if twice >= width as u64 || twice >= depth as u64 || floor >= height {
+        return None;
+    }
+    let (w, d, h, t, f) = (width, depth, height, wall, floor);
+    // Outer bottom, outer top, cavity floor, cavity top: each counter-clockwise from above.
+    let vertices = Vec::from([
+        [0, 0, 0],
+        [w, 0, 0],
+        [w, d, 0],
+        [0, d, 0],
+        [0, 0, h],
+        [w, 0, h],
+        [w, d, h],
+        [0, d, h],
+        [t, t, f],
+        [w - t, t, f],
+        [w - t, d - t, f],
+        [t, d - t, f],
+        [t, t, h],
+        [w - t, t, h],
+        [w - t, d - t, h],
+        [t, d - t, h],
+    ]);
+    // Counter-clockwise from outside the solid: outer bottom, outer walls, cavity floor, inner walls,
+    // rim. In each group of walls: front, right, back, left.
+    let faces = Vec::from([
+        [0, 2, 1],
+        [0, 3, 2],
+        [0, 1, 5],
+        [0, 5, 4],
+        [1, 2, 6],
+        [1, 6, 5],
+        [2, 3, 7],
+        [2, 7, 6],
+        [3, 0, 4],
+        [3, 4, 7],
+        [8, 9, 10],
+        [8, 10, 11],
+        [8, 13, 9],
+        [8, 12, 13],
+        [9, 14, 10],
+        [9, 13, 14],
+        [10, 15, 11],
+        [10, 14, 15],
+        [11, 12, 8],
+        [11, 15, 12],
+        [4, 5, 13],
+        [4, 13, 12],
+        [5, 6, 14],
+        [5, 14, 13],
+        [6, 7, 15],
+        [6, 15, 14],
+        [7, 4, 12],
+        [7, 12, 15],
     ]);
     Some(Mesh { vertices, faces })
 }
