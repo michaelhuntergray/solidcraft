@@ -1,0 +1,13 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+# proved = False: the writer has no contract, and a proved program needs the theorem step of `std`,
+# which does not fit in a 6 GB cap on a machine without a built copy. This rule also skips the proofs
+# of its dependencies; step 1 of check.sh builds the library with its proofs.
+rattle_binary(
+    name = "stl",
+    proved = False,
+    deps = [
+        "//geom",
+        "@rattle//library/std",
+    ],
+)

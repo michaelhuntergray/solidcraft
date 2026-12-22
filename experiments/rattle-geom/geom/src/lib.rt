@@ -1,0 +1,75 @@
+//! T-4537: a closed tapered box as a triangle mesh, in whole micrometers.
+//!
+//! The base is `width` x `depth` at z = 0. The top, at z = `height`, is smaller by `inset` on each
+//! side. The triangle list is a constant: the closedness proof is about that one list.
+
+#![targets("x86_64-linux")]
+
+use alloc::vec::Vec;
+
+/// A triangle mesh: vertex positions, and faces as three vertex indices each.
+#[derive(Drop)]
+pub struct Mesh {
+    pub vertices: Vec<[u32; 3]>,
+    pub faces: Vec<[u32; 3]>,
+}
+
+/// `None` exactly if a size is 0 or above 1,000,000, or if `2 * inset` is not smaller than both the
+/// width and the depth.
+#[total]
+pub fn tapered_box(width: u32, depth: u32, height: u32, inset: u32) -> Option<Mesh>
+    ensures refused {
+        result ≡ None ↔ specs.Refused width depth height inset
+    }
+    ensures shape {
+        (m : types.Mesh) → result ≡ Some m →
+            m.vertices ≡ specs.corners width depth height inset
+    }
+    ensures closed {
+        (m : types.Mesh) → result ≡ Some m →
+            specs.closed (length m.vertices) m.faces ≡ true
+    }
+    ensures bounds {
+        (m : types.Mesh) → result ≡ Some m →
+            (specs.lowest m.vertices ≡ [ 0, 0, 0 ]) × (specs.highest m.vertices ≡ [ width, depth, height ])
+    }
+{
+    if width == 0 || depth == 0 || height == 0 {
+        return None;
+    }
+    if width > 1_000_000 || depth > 1_000_000 || height > 1_000_000 {
+        return None;
+    }
+    // In u64, so that no `inset` can overflow.
+    let twice = (inset as u64) * 2;
+    if twice >= width as u64 || twice >= depth as u64 {
+        return None;
+    }
+    let (w, d, h, i) = (width, depth, height, inset);
+    let vertices = Vec::from([
+        [0, 0, 0],
+        [w, 0, 0],
+        [w, d, 0],
+        [0, d, 0],
+        [i, i, h],
+        [w - i, i, h],
+        [w - i, d - i, h],
+        [i, d - i, h],
+    ]);
+    // Counter-clockwise from outside: bottom, top, front, right, back, left.
+    let faces = Vec::from([
+        [0, 2, 1],
+        [0, 3, 2],
+        [4, 5, 6],
+        [4, 6, 7],
+        [0, 1, 5],
+        [0, 5, 4],
+        [1, 2, 6],
+        [1, 6, 5],
+        [2, 3, 7],
+        [2, 7, 6],
+        [3, 0, 4],
+        [3, 4, 7],
+    ]);
+    Some(Mesh { vertices, faces })
+}
