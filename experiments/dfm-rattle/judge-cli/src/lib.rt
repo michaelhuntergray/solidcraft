@@ -205,9 +205,9 @@ pub fn judge_lines(lines: &[Vec<u8>]) -> Vec<Outcome>
     ensures ordered { result ≡ specs.verdicts lines.now }
     ensures count { length result ≡ length lines.now }
 {
-    let mut out = Vec::new();
+    let mut judgments = Vec::new();
     for line in lines {
-        out.push(judge_line(line.as_slice()));
+        judgments.push(judge_line(line.as_slice()));
     }
-    out // verdicts
+    judgments
 }

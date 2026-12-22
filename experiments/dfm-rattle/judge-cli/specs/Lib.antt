@@ -2,10 +2,8 @@ from RattleGenerated.Prelude use
     Bool, List, None, Option, Some, [], cond, eqb, false, leb, length, ltb, not, true,
     ℕ, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌||◌, ◌∷◌, ◌≡◌
 from Rattle.judge.types use Outcome
-from Rattle.b3.types use Item, Status
-from Rattle.judge.specs use worse
-from Rattle.b3.types use Field
-from Rattle.judge.specs use expected, expected_ratio
+from Rattle.b3.types use Field, Item, Status
+from Rattle.judge.specs use expected, expected_ratio, worse
 from native.List use get_or
 from std.List use map
 

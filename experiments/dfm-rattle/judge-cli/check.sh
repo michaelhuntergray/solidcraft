@@ -37,11 +37,11 @@ check_fault() {
     mkdir "$root"
     cp -a judge-cli "$root/"
     local source="$root/judge-cli/src/lib.rt"
-    [[ $(rg -Fc "$site" "$source") == 1 ]] || {
+    [[ $(rg -Fxc "$site" "$source") == 1 ]] || {
         echo "changed fault site for $contract" >&2
         exit 1
     }
-    sed -i "s|$site|$replacement|" "$source"
+    sed -i "s@^$site\$@$replacement@" "$source"
     if build_target --package_path="$root:%workspace%" //judge-cli:b3 2>&1 | tee "$root/log"; then
         echo "$contract fault incorrectly proved" >&2
         exit 1
@@ -58,5 +58,10 @@ check_fault() {
 }
 
 # Add a spurious verdict after the loop. Drop the check for a missing result.
-check_fault P2 '    out // verdicts' '    out.push(Outcome::Pass); out' judge_lines-returns-clause-ordered
-check_fault P3 'required_match(required, results, true)' 'false' report-returns-clause-status
+check_fault P2 '    judgments' '    judgments.push(Outcome::Pass); judgments' judge_lines-returns-clause-ordered
+check_fault P3 \
+    '    } else if required.is_empty() || results.is_empty() || required_match(required, results, true) {' \
+    '    } else if required.is_empty() || results.is_empty() {' report-returns-clause-status
+
+# The overlays share the output base. Leave the real theorem in place for review.
+build_target //judge-cli:b3
