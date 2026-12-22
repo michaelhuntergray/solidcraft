@@ -1,0 +1,101 @@
+{
+  "commands": [
+    {
+      "command": "solid.box",
+      "params": {
+        "length": 242,
+        "width": 162,
+        "height": 50,
+        "corner": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "command": "solid.box",
+      "params": {
+        "length": 78,
+        "width": 78,
+        "height": 48,
+        "corner": [
+          2,
+          2,
+          2
+        ],
+        "operation": "cut"
+      }
+    },
+    {
+      "command": "solid.box",
+      "params": {
+        "length": 78,
+        "width": 78,
+        "height": 48,
+        "corner": [
+          82,
+          2,
+          2
+        ],
+        "operation": "cut"
+      }
+    },
+    {
+      "command": "solid.box",
+      "params": {
+        "length": 78,
+        "width": 78,
+        "height": 48,
+        "corner": [
+          162,
+          2,
+          2
+        ],
+        "operation": "cut"
+      }
+    },
+    {
+      "command": "solid.box",
+      "params": {
+        "length": 78,
+        "width": 78,
+        "height": 48,
+        "corner": [
+          2,
+          82,
+          2
+        ],
+        "operation": "cut"
+      }
+    },
+    {
+      "command": "solid.box",
+      "params": {
+        "length": 78,
+        "width": 78,
+        "height": 48,
+        "corner": [
+          82,
+          82,
+          2
+        ],
+        "operation": "cut"
+      }
+    },
+    {
+      "command": "solid.box",
+      "params": {
+        "length": 78,
+        "width": 78,
+        "height": 48,
+        "corner": [
+          162,
+          82,
+          2
+        ],
+        "operation": "cut"
+      }
+    }
+  ]
+}
