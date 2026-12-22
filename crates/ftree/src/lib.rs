@@ -8,11 +8,12 @@
 #![forbid(unsafe_code)]
 
 mod container;
+mod params;
 mod types;
 mod wire;
 
 pub use container::{Container, Generator, Manifest, ManifestPart, Measure, Role, Scripts, Status, Target, read, write};
-
+pub use params::{ParamError, ParamValues, evaluate_expr, evaluate_params};
 pub use types::*;
 
 /// The JSON Schema (2020-12) of `tree.json` (`ftree-tree/1`), generated from the serde types.
