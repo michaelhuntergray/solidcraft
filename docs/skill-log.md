@@ -1,0 +1,22 @@
+# Skill log
+
+## 2026-12-21 T-4328
+
+- Ran `node --test scripts/mcp/smoke.test.mjs` after writing the fake stdio MCP server test, then after the smoke script.
+- Live check: `node scripts/mcp/smoke.mjs` with the verified CLI. Default headless `tools/list` omits `export`, so the script starts `mcp --headless --all-tools --allow-path <save-dir>`.
+- Save of a new empty design wrote `empty.sc`. `--version` printed `solidcraft-cli 0.68.0`.
+- `scripts/mcp/commands.txt` is the output of `<cli> commands`.
+
+## 2026-12-21 T-4328 r1
+
+- Review asked the smoke to print the native name of the file actually on disk after save, and to print `save wrote no file` when a success reply left the save dir empty.
+- RED: `node --test scripts/mcp/smoke.test.mjs` failed the new case because stdout still held `empty.sc`.
+- GREEN: the same command passed 3 tests. A fake server that claims save success and writes nothing printed `save wrote no file` and still exited 0 when the tools list was complete.
+- Live check: `node scripts/mcp/smoke.mjs` exited 0 and printed `solidcraft-cli 0.68.0` and `empty.sc`, matching the file in the save dir.
+
+## 2026-12-21 T-4354 FT-1
+
+- Tried a Node test before the fixture and checker. It failed because the fixture did not exist.
+- Added the tree fixture and structural checker. Four Node tests and the fixture command passed.
+- The volume range is a provisional estimate. A CAD rebuild and reference resolution remain for FT-5 and FT-6. If more fixtures need this check, extend this script instead of copying it.
+- Review round 1 found off-wall snaps, open ribs, and bosses below the top wall. Fixed the geometry and added RED tests for the checker rules. The second GREEN run passed 12 tests. The measure range now lives beside the tree because the schema reserves `manifest.measure` for a measured rebuild.
