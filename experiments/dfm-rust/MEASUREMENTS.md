@@ -9,7 +9,7 @@ same time. The load value is the 1-minute load average at the start of each run.
 |---|---|---|---|---|
 | Release build of the vector binary, cold | `rm -rf target`, then timed `CARGO_PROFILE_RELEASE_STRIP=symbols cargo build -q --release --example vectors` | 5 | median 0.283 s (0.315, 0.320, 0.283, 0.282, 0.281) | 4.69, 4.69, 4.69, 4.55, 4.55 |
 | Test, warm | timed `cargo test -q` after one untimed run | 5 | median 0.057 s (0.055, 0.056, 0.058, 0.058, 0.057) | 4.55, 4.55, 4.55, 4.55, 4.55 |
-| Release rlib size | `stat -c %s target/release/libdfm_rust.rlib`  after an untimed \`cargo build -q --release\` | 1 | 13344 bytes | not applicable |
+| Release rlib size | `stat -c %s target/release/libdfm_rust.rlib` after an untimed `cargo build -q --release` | 1 | 13344 bytes | not applicable |
 | Vector binary size, stripped | `stat -c %s target/release/examples/vectors` | 1 | 347608 bytes | not applicable |
 | Source lines, `src/lib.rs` | `wc -l src/lib.rs` | 1 | 45 | not applicable |
 | Test lines | `cat tests/vectors.rs tests/common/mod.rs \| wc -l` | 1 | 70 | not applicable |
