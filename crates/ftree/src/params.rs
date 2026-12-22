@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 
-use solidcraft_doc::expr::{self, ParamDef, Value};
+use solidcraft_doc::expr::{self, Defaults, Kind, Value};
 
 use crate::{AngleUnit, FeatureTree, LengthUnit, ParamKind};
 
@@ -60,6 +60,7 @@ impl ParamValues {
 const RESERVED_NAMES: [&str; 3] = ["pi", "e", "PI"];
 const PORTABLE_UNITS: [&str; 6] = ["mm", "cm", "m", "in", "deg", "rad"];
 const PORTABLE_FUNCTIONS: [&str; 7] = ["sqrt", "abs", "min", "max", "sin", "cos", "tan"];
+const MAX_COUNT: f64 = 1_000_000.0;
 
 /// Evaluate all named parameters of `tree`.
 ///
@@ -104,19 +105,15 @@ pub fn evaluate_params(tree: &FeatureTree) -> Result<ParamValues, ParamError> {
         }
     }
 
-    let doc_len = length_in_mm(tree.units.length);
+    let defaults = tree_defaults(tree);
     let mut values: BTreeMap<String, Value> = BTreeMap::new();
     for param in &tree.params {
-        let unit = slot_unit(tree, param.kind);
-        let def = ParamDef { name: param.name.clone(), expr: param.expr.clone(), unit: unit.to_owned() };
         let lookup = |name: &str| match values.get(name) {
             Some(value) => Ok(*value),
             None => Err(solidcraft_doc::DocError::Expr(format!("unknown parameter `{name}`"))),
         };
-        let value = expr::eval_def(&def, &lookup, doc_len).map_err(|error| ParamError::new(format!("parameter `{}`: {error}", param.name)))?;
-        if param.kind == ParamKind::Count {
-            check_whole_number(&format!("parameter `{}`", param.name), value)?;
-        }
+        let value = eval_value(&param.expr, param.kind, defaults, &lookup)
+            .map_err(|error| ParamError::new(format!("parameter `{}`: {error}", param.name)))?;
         values.insert(param.name.clone(), value);
     }
     Ok(ParamValues { values })
@@ -130,17 +127,36 @@ pub fn evaluate_expr(tree: &FeatureTree, values: &ParamValues, expression: &str,
     if let Some(problem) = portable_problem(expression) {
         return Err(ParamError::new(format!("expression `{expression}`: {problem}")));
     }
-    let doc_len = length_in_mm(tree.units.length);
-    let def = ParamDef { name: expression.to_owned(), expr: expression.to_owned(), unit: slot_unit(tree, kind).to_owned() };
+    let defaults = tree_defaults(tree);
     let lookup = |name: &str| match values.get(name) {
         Some(value) => Ok(value),
         None => Err(solidcraft_doc::DocError::Expr(format!("unknown parameter `{name}`"))),
     };
-    let value = expr::eval_def(&def, &lookup, doc_len).map_err(|error| ParamError::new(format!("expression `{expression}`: {error}")))?;
+    eval_value(expression, kind, defaults, &lookup).map_err(|error| ParamError::new(format!("expression `{expression}`: {error}")))
+}
+
+fn eval_value(
+    expression: &str,
+    kind: ParamKind,
+    defaults: Defaults,
+    lookup: &dyn Fn(&str) -> Result<Value, solidcraft_doc::DocError>,
+) -> Result<Value, ParamError> {
+    let doc_kind = doc_kind(kind);
+    let raw = expr::eval_with_defaults(expression, lookup, defaults).map_err(|error| ParamError::new(error.to_string()))?;
+    let number = raw.to_kind_in(doc_kind, defaults).map_err(|error| ParamError::new(error.to_string()))?;
+    let value = Value::of_kind(doc_kind, number);
     if kind == ParamKind::Count {
-        check_whole_number(&format!("expression `{expression}`"), value)?;
+        return check_count(value);
     }
     Ok(value)
+}
+
+fn doc_kind(kind: ParamKind) -> Kind {
+    match kind {
+        ParamKind::Length => Kind::Length,
+        ParamKind::Angle => Kind::Angle,
+        ParamKind::Count | ParamKind::Ratio => Kind::Unitless,
+    }
 }
 
 fn check_name(name: &str) -> Result<(), ParamError> {
@@ -156,20 +172,26 @@ fn check_name(name: &str) -> Result<(), ParamError> {
     Ok(())
 }
 
-fn check_whole_number(label: &str, value: Value) -> Result<(), ParamError> {
+fn check_count(value: Value) -> Result<Value, ParamError> {
     let n = value.v;
     if !n.is_finite() || (n - n.round()).abs() > 1e-9 {
-        return Err(ParamError::new(format!("{label}: a count must be a whole number, got {n}")));
+        return Err(ParamError::new(format!("a count must be a whole number, got {n}")));
     }
-    Ok(())
+    let rounded = n.round();
+    if rounded < 0.0 {
+        return Err(ParamError::new(format!("a count must not be negative, got {n}")));
+    }
+    if rounded > MAX_COUNT {
+        return Err(ParamError::new(format!("a count must be at most {MAX_COUNT}, got {n}")));
+    }
+    Ok(Value::num(rounded))
 }
 
-fn slot_unit(tree: &FeatureTree, kind: ParamKind) -> &'static str {
-    match kind {
-        ParamKind::Length => length_unit_str(tree.units.length),
-        ParamKind::Angle => angle_unit_str(tree.units.angle),
-        ParamKind::Count | ParamKind::Ratio => "",
-    }
+fn tree_defaults(tree: &FeatureTree) -> Defaults {
+    let doc_len = length_in_mm(tree.units.length);
+    let mut defaults = Defaults::for_unit(length_unit_str(tree.units.length), doc_len);
+    defaults.ang = angle_in_rad(tree.units.angle);
+    defaults
 }
 
 fn length_unit_str(unit: LengthUnit) -> &'static str {
@@ -181,10 +203,10 @@ fn length_unit_str(unit: LengthUnit) -> &'static str {
     }
 }
 
-fn angle_unit_str(unit: AngleUnit) -> &'static str {
+fn angle_in_rad(unit: AngleUnit) -> f64 {
     match unit {
-        AngleUnit::Deg => "deg",
-        AngleUnit::Rad => "rad",
+        AngleUnit::Deg => std::f64::consts::PI / 180.0,
+        AngleUnit::Rad => 1.0,
     }
 }
 
@@ -314,8 +336,8 @@ fn portable_problem(expression: &str) -> Option<String> {
                 continue;
             }
             if PORTABLE_UNITS.contains(&word) {
-                if prev == Prev::Operand {
-                    return Some(format!("missing operator before `{word}`"));
+                if prev != Prev::Number {
+                    return Some(format!("unit `{word}` must follow a number"));
                 }
                 prev = Prev::Operand;
                 continue;
