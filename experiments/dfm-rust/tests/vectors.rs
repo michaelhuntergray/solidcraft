@@ -24,3 +24,23 @@ fn all_vectors() {
     }
     assert_eq!(n, 39);
 }
+
+const GOOD: &str = r#"{"check":"wall","in":{"wall_um":1500},"expect":"pass"}"#;
+
+#[test]
+#[should_panic(expected = "bad line")]
+fn bad_line_with_trailing_text() {
+    common::verdicts(&format!("{GOOD}garbage"));
+}
+
+#[test]
+#[should_panic(expected = "bad line")]
+fn bad_line_with_a_missing_field() {
+    common::verdicts(r#"{"check":"wall","in":{},"expect":"pass"}"#);
+}
+
+#[test]
+#[should_panic(expected = "bad line")]
+fn bad_line_with_an_extra_field() {
+    common::verdicts(&GOOD.replace("1500", r#"1500,"rib_um":1"#));
+}

@@ -15,30 +15,53 @@ fn num(line: &str, key: &str) -> Option<Option<u32>> {
     }
 }
 
-fn text<'a>(line: &'a str, key: &str) -> &'a str {
+fn text<'a>(line: &'a str, key: &str) -> Option<&'a str> {
     let pat = format!("\"{key}\":\"");
-    let start = line.find(&pat).expect("key") + pat.len();
-    let end = line[start..].find('"').expect("quote");
-    &line[start..start + end]
+    let rest = &line[line.find(&pat)? + pat.len()..];
+    Some(&rest[..rest.find('"')?])
 }
 
 /// Verdict of the check on one line, and the verdict the line expects.
+/// Panics unless the line is exactly the canonical form of the values read from it.
 pub fn verdicts(line: &str) -> (Verdict, Verdict) {
-    let req = |k| num(line, k).flatten().unwrap_or_else(|| panic!("{k} in {line}"));
-    let opt = |k| num(line, k).unwrap_or_else(|| panic!("{k} in {line}"));
-    let got = match text(line, "check") {
+    let bad = || -> ! { panic!("bad line: {line}") };
+    let str_of = |k| text(line, k).unwrap_or_else(|| bad());
+    let opt = |k| num(line, k).unwrap_or_else(|| bad());
+    let req = |k| opt(k).unwrap_or_else(|| bad());
+    let check = str_of("check");
+    let expect = str_of("expect");
+    let keys: &[&str] = match check {
+        "wall" => &["wall_um"],
+        "draft" => &["draft_mdeg"],
+        "rib" => &["rib_um", "wall_um"],
+        "radius" => &["radius_um", "wall_um"],
+        "snap" => &["strain_ppm", "limit_ppm"],
+        _ => bad(),
+    };
+    let fields: Vec<String> = keys
+        .iter()
+        .map(|&k| {
+            let value = opt(k).map_or("null".to_string(), |v| v.to_string());
+            format!("\"{k}\":{value}")
+        })
+        .collect();
+    let canonical = format!("{{\"check\":\"{check}\",\"in\":{{{}}},\"expect\":\"{expect}\"}}", fields.join(","));
+    if line != canonical {
+        bad();
+    }
+    let got = match check {
         "wall" => wall(req("wall_um")),
         "draft" => draft(req("draft_mdeg")),
         "rib" => rib(req("rib_um"), req("wall_um")),
         "radius" => radius(req("radius_um"), req("wall_um")),
         "snap" => snap(opt("strain_ppm"), opt("limit_ppm")),
-        other => panic!("unknown check {other}"),
+        _ => bad(),
     };
-    let want = match text(line, "expect") {
+    let want = match expect {
         "pass" => Verdict::Pass,
         "fail" => Verdict::Fail,
         "unknown" => Verdict::Unknown,
-        other => panic!("unknown verdict {other}"),
+        _ => bad(),
     };
     (got, want)
 }
