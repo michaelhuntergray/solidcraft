@@ -7,9 +7,11 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
 
+mod params;
 mod types;
 mod wire;
 
+pub use params::{ParamError, ParamValues, evaluate_expr, evaluate_params};
 pub use types::*;
 
 /// The JSON Schema (2020-12) of `tree.json` (`ftree-tree/1`), generated from the serde types.
