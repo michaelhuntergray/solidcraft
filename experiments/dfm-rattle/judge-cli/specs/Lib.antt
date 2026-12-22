@@ -1,0 +1,120 @@
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, eqb, false, leb, length, ltb, not, true,
+    ℕ, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌||◌, ◌∷◌, ◌≡◌
+from Rattle.judge.types use Outcome
+from Rattle.b3.types use Item, Status
+from Rattle.judge.specs use worse
+from Rattle.b3.types use Field
+from Rattle.judge.specs use expected, expected_ratio
+from native.List use get_or
+from std.List use map
+
+abbrev pub matches : Bool → Item → Bool
+matches failure (Item.Judged Outcome.Fail) = failure
+matches failure (Item.Judged Outcome.NotChecked) = not failure
+matches _ _ = false
+
+abbrev pub issue : Bool → List (ℕ × Item) → Bool
+issue _ [] = false
+issue failure (x ∷ xs) = matches failure x.1 || issue failure xs
+
+abbrev pub combine : Option Item → Item → Item
+combine (Some (Item.Judged a)) (Item.Judged b) = Item.Judged (worse a b)
+combine (Some item) Item.NotApplicable = item
+combine _ next = next
+
+abbrev pub collect : ℕ → Option Item → List (ℕ × Item) → Option Item
+collect _ found [] = found
+collect id found (x ∷ xs) =
+  collect id (cond (eqb id x.0) (Some (combine found x.1)) found) xs
+
+abbrev pub selected : Bool → Option Item → Bool
+selected missing None = missing
+selected missing (Some (Item.Judged _)) = not missing
+selected _ _ = false
+
+abbrev pub exists_required : Bool → List ℕ → List (ℕ × Item) → Bool
+exists_required _ [] _ = false
+exists_required missing (id ∷ ids) results =
+  selected missing (collect id None results) || exists_required missing ids results
+
+-- Rows 2 through 7 in priority order. Only required IDs count for applicability.
+abbrev pub status : List ℕ → List (ℕ × Item) → Status
+status ids results =
+  cond (issue true results) Status.Failed
+  (cond (eqb (length ids) 0) Status.NotChecked
+  (cond (eqb (length results) 0 || exists_required true ids results) Status.NotChecked
+  (cond (issue false results) Status.NotChecked
+  (cond (exists_required false ids results) Status.Ok Status.NotChecked))))
+
+abbrev pub decimal : Field → ℕ → Field
+decimal Field.Empty d = Field.Number d
+decimal (Field.Number n) d =
+  let x = 10 * n + d in cond (ltb x 4294967296) (Field.Number x) Field.Invalid
+decimal _ _ = Field.Invalid
+
+abbrev pub dash : Field → Field
+dash Field.Empty = Field.Missing
+dash _ = Field.Invalid
+
+abbrev pub extend : Field → ℕ → Field
+extend field byte =
+  cond (eqb byte 45) (dash field)
+    (cond (leb 48 byte && leb byte 57) (decimal field (byte - 48)) Field.Invalid)
+
+abbrev pub fields : Field → List ℕ → List Field
+fields field [] = [ field ]
+fields field (byte ∷ bytes) =
+  cond (eqb byte 32) (field ∷ fields Field.Empty bytes) (fields (extend field byte) bytes)
+
+abbrev pub number : Field → Option ℕ
+number (Field.Number n) = Some n
+number _ = None
+
+abbrev pub valid : Field → Bool
+valid (Field.Number _) = true
+valid Field.Missing = true
+valid _ = false
+
+-- A missing or invalid measurement always gives NotChecked in P1.
+-- A malformed bound must never turn into an absent bound.
+abbrev pub measured : Field → Option Field → Field → Field → Bool → Outcome
+measured v None lo hi b = expected (number v) (number lo) (number hi) b
+measured v (Some w) lo hi b = expected_ratio (number v) (number w) (number lo) (number hi) b
+
+abbrev pub compare : Field → Option Field → Field → Field → Field → Outcome
+compare v w lo hi (Field.Number n) =
+  cond (valid lo && valid hi && leb n 1) (measured v w lo hi (eqb n 1)) Outcome.NotChecked
+compare _ _ _ _ _ = Outcome.NotChecked
+
+abbrev pub decode : Field → Option Outcome
+decode (Field.Number n) =
+  cond (eqb n 0) (Some Outcome.Pass)
+  (cond (eqb n 1) (Some Outcome.Warn)
+  (cond (eqb n 2) (Some Outcome.Fail)
+  (cond (eqb n 3) (Some Outcome.NotChecked) None)))
+decode _ = None
+
+abbrev pub both : Option Outcome → Option Outcome → Outcome
+both (Some a) (Some b) = worse a b
+both _ _ = Outcome.NotChecked
+
+abbrev pub pair : Field → Field → Outcome
+pair a b = both (decode a) (decode b)
+
+abbrev pub opcode : Field → ℕ → Bool
+opcode (Field.Number n) op = eqb n op
+opcode _ _ = false
+
+abbrev pub evaluate : List Field → Outcome
+evaluate fs =
+  let f : ℕ → Field = λ i. get_or fs i Field.Invalid in
+  cond (eqb (length fs) 5 && opcode (f 0) 0) (compare (f 1) None (f 2) (f 3) (f 4))
+  (cond (eqb (length fs) 6 && opcode (f 0) 1) (compare (f 1) (Some (f 2)) (f 3) (f 4) (f 5))
+  (cond (eqb (length fs) 3 && opcode (f 0) 2) (pair (f 1) (f 2)) Outcome.NotChecked))
+
+abbrev pub verdict : List ℕ → Outcome
+verdict bytes = evaluate (fields Field.Empty bytes)
+
+abbrev pub verdicts : List (List ℕ) → List Outcome
+verdicts lines = map verdict lines

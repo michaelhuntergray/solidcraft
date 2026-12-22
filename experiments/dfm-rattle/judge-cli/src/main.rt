@@ -1,0 +1,112 @@
+#![dialect(Rust)]
+
+use b3::{Field, Item, Status};
+use judge::Outcome;
+use std::io::{self, Read};
+use std::process::ExitCode;
+
+fn lines(bytes: &[u8]) -> Vec<Vec<u8>> {
+    let mut rows = Vec::new();
+    let mut line = Vec::new();
+    for &byte in bytes {
+        if byte == b'\n' {
+            rows.push(line);
+            line = Vec::new();
+        } else {
+            line.push(byte);
+        }
+    }
+    if !line.is_empty() { rows.push(line); }
+    rows
+}
+
+fn name(outcome: Outcome) -> &'static str {
+    match outcome {
+        Outcome::Pass => "Pass",
+        Outcome::Warn => "Warn",
+        Outcome::Fail => "Fail",
+        Outcome::NotChecked => "NotChecked",
+    }
+}
+
+fn id(bytes: &[u8]) -> Option<u32> {
+    match b3::parse(bytes).as_slice() {
+        [Field::Number(n)] => Some(*n),
+        _ => None,
+    }
+}
+
+fn run_report(profile: String, part: String) -> Option<u8> {
+    let mut required = Vec::new();
+    let mut results = Vec::new();
+    let mut ids = Vec::new();
+    for row in lines(&std::fs::read(profile).ok()?) {
+        let key = id(&row)?;
+        required.push(key);
+        if !ids.contains(&key) { ids.push(key); }
+    }
+    for row in lines(&std::fs::read(part).ok()?) {
+        let mut parts = row.as_slice().splitn(2, |&b| b == b' ');
+        let key = id(parts.next()?)?;
+        let payload = parts.next().unwrap_or(b"");
+        let item = if payload == b"na" {
+            Item::NotApplicable
+        } else {
+            Item::Judged(b3::judge_line(payload))
+        };
+        results.push((key, item));
+        if !ids.contains(&key) { ids.push(key); }
+    }
+
+    let (status, code) = match b3::report(&required, &results) {
+        Status::Ok => ("OK", 0),
+        Status::Failed => ("FAILED", 1),
+        Status::NotChecked => ("NOT CHECKED", 3),
+    };
+    println!("{}", status);
+    for key in ids {
+        let label = match b3::lookup(key, &results) {
+            None => "missing",
+            Some(Item::NotApplicable) => "NotApplicable",
+            Some(Item::Judged(value)) => name(value),
+        };
+        println!("{} {}", key, label);
+    }
+    Some(code)
+}
+
+fn run() -> Option<u8> {
+    let mut args = std::env::try_args().ok()?;
+    args.next()?;
+    match args.next()?.as_str() {
+        "lines" if args.next().is_none() => {
+            let mut input = Vec::new();
+            io::stdin().read_to_end(&mut input).ok()?;
+            for verdict in b3::judge_lines(&lines(&input)) {
+                println!("{}", name(verdict));
+            }
+            Some(0)
+        },
+        "report" => {
+            if args.next()?.as_str() != "injection" || args.next()?.as_str() != "hdpe" {
+                return None;
+            }
+            let profile = args.next()?;
+            let part = args.next()?;
+            if args.next().is_some() { return None; }
+            run_report(profile, part)
+        },
+        _ => None,
+    }
+}
+
+fn main() -> ExitCode {
+    eprintln!("verdict proved, measurement not proved");
+    match run() {
+        Some(code) => ExitCode::from(code),
+        None => {
+            eprintln!("USAGE: cli lines | cli report injection hdpe REQUIRED PART");
+            ExitCode::from(2)
+        },
+    }
+}
