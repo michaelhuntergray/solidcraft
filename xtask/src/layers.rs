@@ -62,6 +62,8 @@ pub const TABLE: &[(&str, Class)] = &[
     ("profile", Class::Standalone),
     // a saved design's picture and summary for file browsers, read without the kernel (no workspace dependencies)
     ("design-preview", Class::Standalone),
+    // source-linked DFM rules and their schema, with no SolidCraft crate dependencies
+    ("dfm", Class::Standalone),
     // a picture file's header and EXIF orientation, for doc and render alike (no workspace dependencies)
     ("image-orientation", Class::Standalone),
     ("sketch", Class::Layer(1)),
