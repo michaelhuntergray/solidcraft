@@ -1,0 +1,34 @@
+//! Runs every line of tests/vectors.jsonl (as table.rt) against the dfm crate.
+//! Prints one line per vector and exits 0 only if all match.
+
+use dfm::Verdict;
+use std::process::ExitCode;
+
+mod table;
+
+#[total]
+fn code(v: Verdict) -> u8 {
+    match v {
+        Verdict::Pass => 0,
+        Verdict::Fail => 1,
+        Verdict::Unknown => 2,
+    }
+}
+
+#[unconfined]
+fn expect(label: &str, got: Verdict, want: Verdict) -> bool {
+    let ok = code(got) == code(want);
+    if ok {
+        println!("ok   {}", label);
+    } else {
+        println!("FAIL {}", label);
+    }
+    ok
+}
+
+#[unconfined]
+fn main() -> ExitCode {
+    let all = table::run();
+    println!("{} vectors, {}", table::COUNT, if all { "all pass" } else { "FAILURES" });
+    ExitCode::from(if all { 0 } else { 1 })
+}
