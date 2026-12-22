@@ -36,6 +36,8 @@ pub fn read(path: &Path) -> Result<Container>;
 
 `parent` = the feature whose result this feature edits (default: the previous feature in array order; a `sketch` has none unless it sits on a face of an earlier feature). Serialized as optional `parent` on each feature in `tree.json`. `params` here is the per-kind field set of section 2 (not the named parameters of section 3). The signatures are the interface only; field types are filled by FT-2 (A).
 
+The caller supplies the STEP rebuild's `measure`, `solidcraft_commit` and `solidcraft_kernel` in `Scripts` together with the optional parts and selected targets. All three metadata fields are required on write.
+
 ## 2. Feature types (Milestone 1 first)
 
 Common fields on every feature: `id` (`"F<n>"`, never reused). Solidcraft's document `FeatureId` is a bare `u64` (`crates/doc/src/names.rs`, `#[serde(transparent)]`, V); the mapping is `"F<n>"` <-> `n` (the `F` prefix is the text form used in persistent names). Other common fields: `kind`, `name` (default: the `id`), `suppressed` (bool, default `false`), `parent` (optional, see API), `intent` (optional tag for `crates/dfm`: `wall`, `boss`, `rib`, `latch`, `plate`, `cosmetic`). Array order = timeline order. Every number field is an **expression string** (§3).
@@ -97,7 +99,18 @@ Limits (state them, do not hide them): hints are worked out at the parameter val
 
 ## 5. Container layout
 
-Zip, Deflate or stored; no ZIP64, no `..`, ≤10,000 entries, no duplicate names (same rules as Solidcraft's container, V). Reuse `crates/format/src/container.rs` if its reader is generic (A; settle by reading it first in FT-4).
+ZIP, Deflate or stored. No ZIP64, `..` or duplicate names. FT-4 uses the generic reader and writer in `crates/format/src/container.rs`. The following limits are inclusive on read and write.
+
+| Resource | Maximum |
+| --- | --- |
+| ZIP directory, including the manifest | 10,000 entries |
+| ZIP file on disk | 512 MiB |
+| All entries combined, uncompressed | 512 MiB |
+| Uncompressed `manifest.json` | 64 KiB |
+| Uncompressed `tree.json` | 64 MiB |
+| Each other uncompressed entry | 256 MiB |
+
+Use only the exact paths below. Each selected target has one entry in `targets[]`. The script target ID is the file name before the first dot. Both Onshape files are required together and share the ID `onshape`.
 
 **Checkbox:** a script part (`scripts/*`) that is written only when its target is selected in `--targets` (`--targets all` selects every one). An unselected target has no part and no `targets[]` entry. `manifest.json`, `tree.json` and `model.step` are always written.
 
@@ -128,7 +141,7 @@ cache/thumbnail.png      optional
 | `measure` | `{bodies, volume_mm3, bbox_mm}` from the Solidcraft rebuild that wrote `model.step` |
 | `targets[]` | `{target, status: verified, golden or docs-only}` |
 
-Staleness rule: a part whose `from_tree_sha256 != tree_sha256` is stale. `verify` reports it, `export` regenerates it. STEP bytes are never compared for equality (STEP headers carry timestamps, A), only `measure`. No timestamps in `manifest.json`, so the same tree gives the same manifest.
+Staleness rule: a part whose `from_tree_sha256 != tree_sha256` is stale. The reader returns the paths in `Container.stale` so `verify` can report them and `export` can regenerate them. A size or hash mismatch remains an error even for a stale part. STEP comparisons across rebuilds use only `measure` because STEP headers can carry timestamps (A). The manifest has no timestamps. Identical inputs, including the same STEP bytes, give the same manifest.
 
 ### `tree.json` skeleton
 

@@ -7,10 +7,12 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
 
+mod container;
 mod params;
 mod types;
 mod wire;
 
+pub use container::{Container, Generator, Manifest, ManifestPart, Measure, Role, Scripts, Status, Target, read, write};
 pub use params::{ParamError, ParamValues, evaluate_expr, evaluate_params};
 pub use types::*;
 
