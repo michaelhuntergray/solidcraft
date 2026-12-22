@@ -10,7 +10,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use crate::types::{
     Axis, BodyName, CircularPattern, Constraint, DraftMode, Entity, Expr, Extent, Feature, FeatureId, FeatureTree, Intent, Kind, LinearPattern,
     NeutralPlane, Op, Param, Params, Part, PatternParams, Plane, Profiles, Ref, RevolveParams, SchemaVersion, ShellParams, ShellSide, SketchParams,
-    SnapParams, Units, Vec3, default_revolve_angle, is_false,
+    SnapParams, Units, Vec3, default_revolve_angle, deserialize_non_null, is_false,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -52,17 +52,17 @@ pub(crate) enum FeatureJson {
 #[schemars(deny_unknown_fields)]
 pub(crate) struct SketchJson {
     id: FeatureId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     name: Option<String>,
     #[serde(default, skip_serializing_if = "is_false")]
     suppressed: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     parent: Option<FeatureId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     intent: Option<Intent>,
     plane: Plane,
     entities: Vec<Entity>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     constraints: Option<Vec<Constraint>>,
 }
 
@@ -71,21 +71,21 @@ pub(crate) struct SketchJson {
 #[schemars(deny_unknown_fields)]
 pub(crate) struct ExtrudeJson {
     id: FeatureId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     name: Option<String>,
     #[serde(default, skip_serializing_if = "is_false")]
     suppressed: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     parent: Option<FeatureId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     intent: Option<Intent>,
     sketch: FeatureId,
     profiles: Profiles,
     op: Op,
     extent: Extent,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     flip: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     taper: Option<Expr>,
 }
 
@@ -94,13 +94,13 @@ pub(crate) struct ExtrudeJson {
 #[schemars(deny_unknown_fields)]
 pub(crate) struct RevolveJson {
     id: FeatureId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     name: Option<String>,
     #[serde(default, skip_serializing_if = "is_false")]
     suppressed: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     parent: Option<FeatureId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     intent: Option<Intent>,
     sketch: FeatureId,
     profiles: Profiles,
@@ -115,13 +115,13 @@ pub(crate) struct RevolveJson {
 #[schemars(deny_unknown_fields)]
 pub(crate) struct FilletJson {
     id: FeatureId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     name: Option<String>,
     #[serde(default, skip_serializing_if = "is_false")]
     suppressed: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     parent: Option<FeatureId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     intent: Option<Intent>,
     edges: Vec<Ref>,
     radius: Expr,
@@ -132,21 +132,21 @@ pub(crate) struct FilletJson {
 #[schemars(deny_unknown_fields)]
 pub(crate) struct DraftJson {
     id: FeatureId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     name: Option<String>,
     #[serde(default, skip_serializing_if = "is_false")]
     suppressed: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     parent: Option<FeatureId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     intent: Option<Intent>,
     mode: DraftMode,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     faces: Option<Vec<Ref>>,
     neutral: NeutralPlane,
     pull: Vec3,
     angle: Expr,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     exclude: Option<Vec<Ref>>,
 }
 
@@ -155,13 +155,13 @@ pub(crate) struct DraftJson {
 #[schemars(deny_unknown_fields)]
 pub(crate) struct ShellJson {
     id: FeatureId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     name: Option<String>,
     #[serde(default, skip_serializing_if = "is_false")]
     suppressed: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     parent: Option<FeatureId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     intent: Option<Intent>,
     remove: Vec<Ref>,
     thickness: Expr,
@@ -173,20 +173,20 @@ pub(crate) struct ShellJson {
 #[schemars(deny_unknown_fields)]
 pub(crate) struct PatternJson {
     id: FeatureId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     name: Option<String>,
     #[serde(default, skip_serializing_if = "is_false")]
     suppressed: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     parent: Option<FeatureId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     intent: Option<Intent>,
     seeds: Vec<FeatureId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     linear: Option<LinearPattern>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     circular: Option<CircularPattern>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     skip: Option<Vec<u32>>,
 }
 
@@ -195,13 +195,13 @@ pub(crate) struct PatternJson {
 #[schemars(deny_unknown_fields)]
 pub(crate) struct SnapJson {
     id: FeatureId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     name: Option<String>,
     #[serde(default, skip_serializing_if = "is_false")]
     suppressed: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     parent: Option<FeatureId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     intent: Option<Intent>,
     at: Ref,
     direction: Vec3,
@@ -211,10 +211,10 @@ pub(crate) struct SnapJson {
     width: Expr,
     catch_depth: Expr,
     catch_length: Expr,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     base_height: Option<Expr>,
     new_body: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     body: Option<BodyName>,
 }
 

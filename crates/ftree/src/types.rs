@@ -99,6 +99,16 @@ pub(crate) fn is_false(value: &bool) -> bool {
     !*value
 }
 
+/// Deserializer for optional fields: an absent key falls back to `None`, but an explicit `null`
+/// is rejected because the serializer omits default-valued keys.
+pub(crate) fn deserialize_non_null<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    T::deserialize(deserializer).map(Some)
+}
+
 /// The `schema` field of `tree.json`: the format version tag.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum SchemaVersion {
@@ -161,7 +171,7 @@ pub struct Param {
     pub name: String,
     pub expr: Expr,
     pub kind: ParamKind,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     pub comment: Option<String>,
 }
 
@@ -269,13 +279,13 @@ pub struct Ref {
 #[schemars(deny_unknown_fields)]
 pub struct RefHint {
     pub point: Vec3,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     pub normal: Option<Vec3>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     pub tangent: Option<Vec3>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     pub surface: Option<Surface>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     pub feature: Option<FeatureId>,
 }
 
@@ -558,11 +568,11 @@ pub struct LinearPattern {
     pub dir1: Axis,
     pub n1: Expr,
     pub d1: Expr,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     pub dir2: Option<Axis>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     pub n2: Option<Expr>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     pub d2: Option<Expr>,
 }
 

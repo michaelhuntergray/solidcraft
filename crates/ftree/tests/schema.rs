@@ -95,6 +95,8 @@ fn every_nesting_level_rejects_unknown_fields_and_bad_values() {
         ("bad feature id", Mutation::Replace { path: "/features/1/id", value: json!("X1") }),
         ("feature id above u64", Mutation::Replace { path: "/features/1/id", value: json!("F18446744073709551616") }),
         ("unknown intent", Mutation::Replace { path: "/features/1/intent", value: json!("gear") }),
+        ("null optional name", Mutation::AddField { path: "/features/1", field: "name", value: Value::Null }),
+        ("null optional comment", Mutation::AddField { path: "/params/0", field: "comment", value: Value::Null }),
         // References and hints.
         ("unknown field in ref", Mutation::AddField { path: "/features/2/remove/0", field: "bogus", value: json!(true) }),
         ("unknown field in hint", Mutation::AddField { path: "/features/2/remove/0/hint", field: "bogus", value: json!(true) }),
