@@ -1,0 +1,59 @@
+{
+  "schema": "ftree-tree/1",
+  "units": { "length": "mm", "angle": "deg" },
+  "part": { "name": "lid", "material": "HDPE", "pull": [0, 0, 1] },
+  "params": [
+    { "name": "L", "expr": "200 mm", "kind": "length" },
+    { "name": "W", "expr": "150 mm", "kind": "length" },
+    { "name": "H", "expr": "20 mm", "kind": "length" },
+    { "name": "t", "expr": "2 mm", "kind": "length" },
+    { "name": "draft_angle", "expr": "1 deg", "kind": "angle" },
+    { "name": "inner_radius", "expr": "1 mm", "kind": "length" },
+    { "name": "snap_length", "expr": "14 mm", "kind": "length" },
+    { "name": "snap_thickness", "expr": "1.6 mm", "kind": "length" },
+    { "name": "snap_width", "expr": "8 mm", "kind": "length" },
+    { "name": "snap_undercut", "expr": "1.2 mm", "kind": "length" },
+    { "name": "boss_outer_radius", "expr": "4 mm", "kind": "length", "comment": "FT-1 fixture choice; T-4349 gives no boss size" },
+    { "name": "boss_inner_radius", "expr": "2 mm", "kind": "length", "comment": "FT-1 fixture choice; T-4349 gives no boss bore" },
+    { "name": "boss_height", "expr": "8 mm", "kind": "length", "comment": "FT-1 fixture choice" },
+    { "name": "rib_width", "expr": "2 mm", "kind": "length", "comment": "FT-1 fixture choice" },
+    { "name": "rib_height", "expr": "6 mm", "kind": "length", "comment": "FT-1 fixture choice" },
+    { "name": "catch_length", "expr": "2 mm", "kind": "length", "comment": "FT-1 fixture choice; T-4349 gives no catch length" }
+  ],
+  "features": [
+    { "id": "F1", "kind": "sketch", "plane": "XY", "entities": [
+      { "line": { "p0": ["-L/2", "-W/2"], "p1": ["L/2", "-W/2"] } },
+      { "line": { "p0": ["L/2", "-W/2"], "p1": ["L/2", "W/2"] } },
+      { "line": { "p0": ["L/2", "W/2"], "p1": ["-L/2", "W/2"] } },
+      { "line": { "p0": ["-L/2", "W/2"], "p1": ["-L/2", "-W/2"] } }
+    ] },
+    { "id": "F2", "kind": "extrude", "sketch": "F1", "profiles": "all", "op": "new", "extent": { "distance": "H" }, "intent": "plate" },
+    { "id": "F3", "kind": "shell", "remove": [{ "name": "F2:start", "hint": { "point": [0, 0, 0], "normal": [0, 0, -1], "surface": "plane", "feature": "F2" } }], "thickness": "t", "side": "inside", "intent": "wall" },
+    { "id": "F4", "kind": "draft", "mode": "all_walls", "neutral": "XY", "pull": [0, 0, 1], "angle": "draft_angle", "exclude": [], "intent": "wall" },
+    { "id": "F5", "kind": "sketch", "plane": { "face": { "name": "F3:inner(F2:top)", "hint": { "point": [0, 0, 18], "normal": [0, 0, -1], "surface": "plane", "feature": "F3" } }, "offset": "0 mm" }, "entities": [
+      { "circle": { "c": ["-L/2+15 mm", "-W/2+15 mm"], "r": "boss_outer_radius" } },
+      { "circle": { "c": ["L/2-15 mm", "-W/2+15 mm"], "r": "boss_outer_radius" } }
+    ] },
+    { "id": "F6", "kind": "extrude", "sketch": "F5", "profiles": "all", "op": "join", "extent": { "distance": "boss_height" }, "flip": false, "intent": "boss" },
+    { "id": "F7", "kind": "pattern", "seeds": ["F6"], "linear": { "dir1": "Y", "n1": "2", "d1": "W-30 mm" }, "skip": [] , "intent": "boss" },
+    { "id": "F8", "kind": "sketch", "plane": { "face": { "name": "F3:inner(F2:top)", "hint": { "point": [0, 0, 18], "normal": [0, 0, -1], "surface": "plane", "feature": "F3" } }, "offset": "0 mm" }, "entities": [
+      { "circle": { "c": ["-L/2+15 mm", "-W/2+15 mm"], "r": "boss_inner_radius" } },
+      { "circle": { "c": ["L/2-15 mm", "-W/2+15 mm"], "r": "boss_inner_radius" } }
+    ] },
+    { "id": "F9", "kind": "extrude", "sketch": "F8", "profiles": "all", "op": "cut", "extent": { "distance": "boss_height" }, "intent": "boss" },
+    { "id": "F10", "kind": "pattern", "seeds": ["F9"], "linear": { "dir1": "Y", "n1": "2", "d1": "W-30 mm" }, "skip": [], "intent": "boss" },
+    { "id": "F11", "kind": "sketch", "plane": { "face": { "name": "F3:inner(F2:top)", "hint": { "point": [0, 0, 18], "normal": [0, 0, -1], "surface": "plane", "feature": "F3" } }, "offset": "0 mm" }, "entities": [
+      { "line": { "p0": ["-L/2+25 mm", "-W/2+25 mm"], "p1": ["-L/2+25 mm+rib_width", "-W/2+25 mm"] } },
+      { "line": { "p0": ["-L/2+25 mm+rib_width", "-W/2+25 mm"], "p1": ["-L/2+25 mm+rib_width", "W/2-25 mm"] } },
+      { "line": { "p0": ["-L/2+25 mm+rib_width", "W/2-25 mm"], "p1": ["-L/2+25 mm", "W/2-25 mm"] } },
+      { "line": { "p0": ["-L/2+25 mm", "W/2-25 mm"], "p1": ["-L/2+25 mm", "-W/2+25 mm"] } }
+    ] },
+    { "id": "F12", "kind": "extrude", "sketch": "F11", "profiles": "all", "op": "join", "extent": { "distance": "rib_height" }, "intent": "rib" },
+    { "id": "F13", "kind": "pattern", "seeds": ["F12"], "linear": { "dir1": "X", "n1": "2", "d1": "L-50 mm" }, "skip": [], "intent": "rib" },
+    { "id": "F14", "kind": "fillet", "edges": [{ "name": "F3:inner(F2:top)|F3:inner(F2:side:l1)", "hint": { "point": [0, -73, 18], "tangent": [1, 0, 0], "surface": "line", "feature": "F3" } }], "radius": "inner_radius", "intent": "cosmetic" },
+    { "id": "F15", "kind": "snap", "at": { "name": "F3:inner(F2:side:l1)", "hint": { "point": [0, -73, 10], "normal": [0, 1, 0], "surface": "plane", "feature": "F3" } }, "direction": [0, 1, 0], "hook": [0, 0, -1], "length": "snap_length", "thickness": "snap_thickness", "width": "snap_width", "catch_depth": "snap_undercut", "catch_length": "catch_length", "new_body": false, "intent": "latch" },
+    { "id": "F16", "kind": "pattern", "seeds": ["F15"], "circular": { "axis": "Z", "n": "2", "angle": "360 deg", "equal": true }, "skip": [], "intent": "latch" },
+    { "id": "F17", "kind": "snap", "at": { "name": "F3:inner(F2:side:l2)", "hint": { "point": [98, 0, 10], "normal": [-1, 0, 0], "surface": "plane", "feature": "F3" } }, "direction": [-1, 0, 0], "hook": [0, 0, -1], "length": "snap_length", "thickness": "snap_thickness", "width": "snap_width", "catch_depth": "snap_undercut", "catch_length": "catch_length", "new_body": false, "intent": "latch" },
+    { "id": "F18", "kind": "pattern", "seeds": ["F17"], "circular": { "axis": "Z", "n": "2", "angle": "360 deg", "equal": true }, "skip": [], "intent": "latch" }
+  ]
+}
