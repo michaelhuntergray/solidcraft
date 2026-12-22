@@ -192,6 +192,61 @@ fn variants_not_in_fixture_round_trip_to_the_same_json_value() {
     assert_eq!(roundtripped, original);
 }
 
+fn collect_object_paths(value: &Value, path: &str, in_constraints: bool, out: &mut Vec<String>) {
+    match value {
+        Value::Object(map) => {
+            if !in_constraints {
+                out.push(path.to_owned());
+            }
+            for (key, child) in map {
+                let escaped = key.replace('~', "~0").replace('/', "~1");
+                collect_object_paths(child, &format!("{path}/{escaped}"), in_constraints || key == "constraints", out);
+            }
+        }
+        Value::Array(items) => {
+            for (index, item) in items.iter().enumerate() {
+                collect_object_paths(item, &format!("{path}/{index}"), in_constraints, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+#[test]
+fn every_object_rejects_unknown_fields_and_null_values() {
+    for (name, original) in [("lid fixture", fixture_value()), ("variants", variants_value())] {
+        let mut paths = Vec::new();
+        collect_object_paths(&original, "", false, &mut paths);
+        assert!(paths.len() > 20, "{name}: walker found too few objects ({})", paths.len());
+
+        for path in &paths {
+            let mut value = original.clone();
+            value
+                .pointer_mut(path)
+                .expect("walker path exists")
+                .as_object_mut()
+                .expect("walker path is an object")
+                .insert("__bogus__".to_owned(), json!(1));
+            let result: Result<FeatureTree, _> = serde_json::from_value(value);
+            assert!(result.is_err(), "{name}: unknown field accepted at /{path}");
+
+            let keys: Vec<String> =
+                original.pointer(path).expect("walker path exists").as_object().expect("walker path is an object").keys().cloned().collect();
+            for key in keys {
+                let mut value = original.clone();
+                value
+                    .pointer_mut(path)
+                    .expect("walker path exists")
+                    .as_object_mut()
+                    .expect("walker path is an object")
+                    .insert(key.clone(), Value::Null);
+                let result: Result<FeatureTree, _> = serde_json::from_value(value);
+                assert!(result.is_err(), "{name}: null accepted for `{key}` at /{path}");
+            }
+        }
+    }
+}
+
 #[test]
 fn json_schema_file_agrees_with_rust_types() {
     let generated = ftree::json_schema();
@@ -235,5 +290,9 @@ fn assert_schema_is_strict(value: &Value, path: &str) {
 
 #[test]
 fn json_schema_has_no_null_types_or_formats() {
-    assert_schema_is_strict(&ftree::json_schema(), "");
+    let schema = ftree::json_schema();
+    assert_schema_is_strict(&schema, "");
+    let text = serde_json::to_string(&schema).expect("serialize JSON Schema");
+    assert!(text.contains("\"maximum\":4294967295"), "schema must cap uint32 fields at u32::MAX");
+    assert!(text.contains("18446744073709551615"), "schema must state the u64 feature id limit");
 }

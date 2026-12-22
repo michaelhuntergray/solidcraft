@@ -267,6 +267,7 @@
               "type": "array"
             },
             "id": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
               "pattern": "^F[1-9][0-9]*$",
               "type": "string"
             },
@@ -281,6 +282,7 @@
               "type": "string"
             },
             "parent": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
               "pattern": "^F[1-9][0-9]*$",
               "type": "string"
             },
@@ -309,6 +311,7 @@
               "type": "boolean"
             },
             "id": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
               "pattern": "^F[1-9][0-9]*$",
               "type": "string"
             },
@@ -326,6 +329,7 @@
               "$ref": "#/$defs/Op"
             },
             "parent": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
               "pattern": "^F[1-9][0-9]*$",
               "type": "string"
             },
@@ -333,6 +337,7 @@
               "$ref": "#/$defs/Profiles"
             },
             "sketch": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
               "pattern": "^F[1-9][0-9]*$",
               "type": "string"
             },
@@ -364,6 +369,7 @@
               "$ref": "#/$defs/Axis"
             },
             "id": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
               "pattern": "^F[1-9][0-9]*$",
               "type": "string"
             },
@@ -381,6 +387,7 @@
               "$ref": "#/$defs/Op"
             },
             "parent": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
               "pattern": "^F[1-9][0-9]*$",
               "type": "string"
             },
@@ -388,6 +395,7 @@
               "$ref": "#/$defs/Profiles"
             },
             "sketch": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
               "pattern": "^F[1-9][0-9]*$",
               "type": "string"
             },
@@ -415,6 +423,7 @@
               "type": "array"
             },
             "id": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
               "pattern": "^F[1-9][0-9]*$",
               "type": "string"
             },
@@ -429,6 +438,7 @@
               "type": "string"
             },
             "parent": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
               "pattern": "^F[1-9][0-9]*$",
               "type": "string"
             },
@@ -466,6 +476,7 @@
               "type": "array"
             },
             "id": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
               "pattern": "^F[1-9][0-9]*$",
               "type": "string"
             },
@@ -486,6 +497,7 @@
               "$ref": "#/$defs/NeutralPlane"
             },
             "parent": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
               "pattern": "^F[1-9][0-9]*$",
               "type": "string"
             },
@@ -515,6 +527,7 @@
           "additionalProperties": false,
           "properties": {
             "id": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
               "pattern": "^F[1-9][0-9]*$",
               "type": "string"
             },
@@ -529,6 +542,7 @@
               "type": "string"
             },
             "parent": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
               "pattern": "^F[1-9][0-9]*$",
               "type": "string"
             },
@@ -564,6 +578,7 @@
               "$ref": "#/$defs/CircularPattern"
             },
             "id": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
               "pattern": "^F[1-9][0-9]*$",
               "type": "string"
             },
@@ -581,11 +596,13 @@
               "type": "string"
             },
             "parent": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
               "pattern": "^F[1-9][0-9]*$",
               "type": "string"
             },
             "seeds": {
               "items": {
+                "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
                 "pattern": "^F[1-9][0-9]*$",
                 "type": "string"
               },
@@ -593,6 +610,7 @@
             },
             "skip": {
               "items": {
+                "maximum": 4294967295,
                 "minimum": 0,
                 "type": "integer"
               },
@@ -644,6 +662,7 @@
               "type": "array"
             },
             "id": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
               "pattern": "^F[1-9][0-9]*$",
               "type": "string"
             },
@@ -664,6 +683,7 @@
               "type": "boolean"
             },
             "parent": {
+              "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
               "pattern": "^F[1-9][0-9]*$",
               "type": "string"
             },
@@ -890,6 +910,7 @@
         },
         {
           "items": {
+            "maximum": 4294967295,
             "minimum": 0,
             "type": "integer"
           },
@@ -927,6 +948,7 @@
       "description": "The geometric hint stored beside every reference name.",
       "properties": {
         "feature": {
+          "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
           "pattern": "^F[1-9][0-9]*$",
           "type": "string"
         },
@@ -984,10 +1006,12 @@
       "description": "A sketch line axis (`{sketch, entity}`).",
       "properties": {
         "entity": {
+          "maximum": 4294967295,
           "minimum": 0,
           "type": "integer"
         },
         "sketch": {
+          "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
           "pattern": "^F[1-9][0-9]*$",
           "type": "string"
         }

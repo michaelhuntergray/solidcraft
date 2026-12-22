@@ -91,6 +91,7 @@ impl JsonSchema for FeatureId {
         json_schema!({
             "type": "string",
             "pattern": "^F[1-9][0-9]*$",
+            "description": "Feature id in the form F<n> where n is a positive integer that fits in u64 (1 to 18446744073709551615).",
         })
     }
 }

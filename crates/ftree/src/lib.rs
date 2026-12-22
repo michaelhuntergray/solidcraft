@@ -47,6 +47,7 @@ fn normalize(value: &mut serde_json::Value) {
 
     if map.get("format").and_then(serde_json::Value::as_str) == Some("uint32") {
         map.remove("format");
+        map.insert("maximum".to_owned(), serde_json::Value::from(u32::MAX));
     }
 
     let new_type = match map.get("type") {
