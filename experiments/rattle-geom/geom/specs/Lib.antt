@@ -14,6 +14,13 @@ corners w d h i =
     [ [ 0, 0, 0 ], [ w, 0, 0 ], [ w, d, 0 ], [ 0, d, 0 ],
       [ i, i, h ], [ w - i, i, h ], [ w - i, d - i, h ], [ i, d - i, h ] ]
 
+-- The 12 triangles of the boundary, counter-clockwise from outside: two each for the bottom, top,
+-- front, right, back and left.
+abbrev pub triangles : List (List ℕ)
+triangles =
+    [ [ 0, 2, 1 ], [ 0, 3, 2 ], [ 4, 5, 6 ], [ 4, 6, 7 ], [ 0, 1, 5 ], [ 0, 5, 4 ],
+      [ 1, 2, 6 ], [ 1, 6, 5 ], [ 2, 3, 7 ], [ 2, 7, 6 ], [ 3, 0, 4 ], [ 3, 4, 7 ] ]
+
 -- The three directed edges of each face. A face without three indices gives the bad edge [0, 0].
 abbrev pub edges : List (List ℕ) → List (List ℕ)
 edges [] = []

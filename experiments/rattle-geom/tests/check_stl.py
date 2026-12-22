@@ -2,7 +2,8 @@
 """Independent check of an STL file of the tapered box. Uses trimesh, not our code.
 
 usage: check_stl.py FILE WIDTH DEPTH HEIGHT INSET     (whole micrometers)
-Exit 0: the mesh is closed, faces outward, and has the hand-formula box and volume. Else exit 1.
+Exit 0: the mesh is watertight and winding consistent, has 8 vertices and 12 faces, and its bounds and
+signed volume match the hand formulas. Else exit 1.
 """
 import math
 import sys
@@ -32,7 +33,7 @@ def main() -> int:
         bad.append(f"{len(mesh.vertices)} vertices, {len(mesh.faces)} faces, want 8 and 12")
     if mesh.bounds.tolist() != want_bounds:
         bad.append(f"bounds {mesh.bounds.tolist()}, want {want_bounds}")
-    # A positive volume also says that the faces point outward.
+    # The signed volume, within a relative tolerance of 1e-9.
     if not math.isclose(mesh.volume, float(want_volume), rel_tol=1e-9):
         bad.append(f"volume {mesh.volume}, want {float(want_volume)}")
 

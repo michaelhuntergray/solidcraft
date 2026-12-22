@@ -25,6 +25,10 @@ pub fn tapered_box(width: u32, depth: u32, height: u32, inset: u32) -> Option<Me
         (m : types.Mesh) → result ≡ Some m →
             m.vertices ≡ specs.corners width depth height inset
     }
+    ensures triangles {
+        (m : types.Mesh) → result ≡ Some m →
+            m.faces ≡ specs.triangles
+    }
     ensures closed {
         (m : types.Mesh) → result ≡ Some m →
             specs.closed (length m.vertices) m.faces ≡ true

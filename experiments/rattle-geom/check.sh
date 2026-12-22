@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # T-4537, "Rattle geometry test (B10)": exits 0 only if all 5 steps pass.
 # BUILD_WRAPPER: optional command put before each bazel command (empty by default).
+# JOBS: the bazel --jobs value (2 by default).
 set -euo pipefail
 cd "$(dirname "$0")"
 
 TRIMESH=trimesh==5.2.5
+jobs=${JOBS:-2}
 work=$(mktemp -d)
-fault=fault.tmp
+# Inside the module, so that the fault copies reuse the built standard library.
+fault=$(mktemp -d fault.XXXXXX)
 trap 'rm -rf "$work" "$fault"' EXIT
 
 fail() { echo "FAILED: $*" >&2; exit 1; }
@@ -17,10 +20,10 @@ echo "== 1. library build with the proofs; no proved = False and no axioms"
 if grep -rnE 'proved *= *False|axioms *= *\[|unproved' geom; then
     fail "the library skips a proof or takes an axiom"
 fi
-bzl build --jobs=2 //geom:geom
+bzl build --jobs="$jobs" //geom:geom
 
 echo "== 2. write the STL files (the writer has no contract)"
-bzl build --jobs=2 //stl:stl
+bzl build --jobs="$jobs" //stl:stl
 # width depth height inset
 sets=("40000 30000 20000 2000" "1000000 1000000 1000000 0" "7 9 1000000 3")
 n=0
@@ -52,18 +55,23 @@ fi
 grep -q 'not watertight' "$work/open.log" || fail "the open mesh was refused for another reason"
 cat "$work/open.log"
 
-echo "== 5. planted fault: one triangle reversed; the theorem must fail"
-# The copy stays inside this module, so it reuses the built standard library.
-rm -rf "$fault"
-mkdir "$fault"
-cp -r geom "$fault/geom"
-sed -i 's/\[0, 2, 1\],/[0, 1, 2],/' "$fault/geom/src/lib.rt"
-[ "$(diff geom/src/lib.rt "$fault/geom/src/lib.rt" | grep -c '^>')" = 1 ] || fail "the fault was not planted"
-if bzl build --jobs=2 "//$fault/geom:geom" >"$work/fault.log" 2>&1; then
-    cat "$work/fault.log"
-    fail "the build passed with a reversed triangle"
-fi
-cat "$work/fault.log"
-grep -q 'goal returns-clause-closed' "$work/fault.log" || fail "the build failed, but not on the closed theorem"
+echo "== 5. planted faults: each one must fail its theorem"
+# plant NAME SED_SCRIPT GOAL: break a copy of geom; its build must fail on the goal of that clause.
+plant() {
+    local dir="$fault/$1" log="$work/$1.log"
+    mkdir "$dir"
+    cp -r geom "$dir/geom"
+    sed -i "$2" "$dir/geom/src/lib.rt"
+    ! cmp -s geom/src/lib.rt "$dir/geom/src/lib.rt" || fail "the fault $1 was not planted"
+    if bzl build --jobs="$jobs" "//$dir/geom:geom" >"$log" 2>&1; then
+        cat "$log"
+        fail "the build passed with the fault $1"
+    fi
+    cat "$log"
+    grep -qE "goal $3([^[:alnum:]_-]|\$)" "$log" || fail "fault $1: the build failed, but not on $3"
+}
+plant reversed 's/\[0, 2, 1\],/[0, 1, 2],/' returns-clause-closed
+# The edge pairing holds for no faces at all: only the triangle list refuses this one.
+plant empty '/let faces = /,/]);/c\    let faces = Vec::new();' returns-clause-triangles
 
 echo "PASS: all 5 steps"
