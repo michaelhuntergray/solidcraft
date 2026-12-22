@@ -29,3 +29,10 @@
 - Added the tree fixture and structural checker. Four Node tests and the fixture command passed.
 - The volume range is a provisional estimate. A CAD rebuild and reference resolution remain for FT-5 and FT-6. If more fixtures need this check, extend this script instead of copying it.
 - Review round 1 found off-wall snaps, open ribs, and bosses below the top wall. Fixed the geometry and added RED tests for the checker rules. The second GREEN run passed 12 tests. The measure range now lives beside the tree because the schema reserves `manifest.measure` for a measured rebuild.
+
+## 2026-12-21 T-4348
+
+- Added `crates/mold` data: press and mold base values, each with a maker source or `unknown`.
+- Worked: render the maker PDF page at 600 dpi with `pdftoppm` and read the drawing callouts; the text extract does not show them.
+- A callout with no label (4-ø28 on the platen) is recorded as holes, not as the ejector pattern.
+- The package name is `solidcraft-mold`, so the test command is `cargo test -p solidcraft-mold`.

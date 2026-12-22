@@ -7438,6 +7438,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "solidcraft-mold"
+version = "0.68.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "solidcraft-panel-layout"
 version = "0.68.0"
 dependencies = [

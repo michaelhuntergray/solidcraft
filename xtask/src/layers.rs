@@ -66,6 +66,8 @@ pub const TABLE: &[(&str, Class)] = &[
     ("dfm", Class::Standalone),
     // a picture file's header and EXIF orientation, for doc and render alike (no workspace dependencies)
     ("image-orientation", Class::Standalone),
+    // injection mold data: machine and mold base values from maker documents (no workspace dependencies)
+    ("mold", Class::Standalone),
     ("sketch", Class::Layer(1)),
     // one crate a feature area: SolidCraft's own code on plain values and the shared maths, reaching the
     // kernel only through the adapter's router (above it in the same layer, INTRA_LAYER_ORDER)
