@@ -1,0 +1,12 @@
+"""T-4537: a closed tapered box mesh in Rattle, with proofs (B10 of the text-to-CAD design)."""
+
+module(name = "rattle_geom")
+
+bazel_dep(name = "rattle")
+
+# Rattle has no registry; point this at a checkout of the rattle/ folder of
+# https://github.com/anthropics/rattle whose build/rattle is bootstrapped.
+local_path_override(
+    module_name = "rattle",
+    path = "/mnt/d/rattle/rattle",
+)

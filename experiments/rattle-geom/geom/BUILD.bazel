@@ -1,0 +1,9 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# `alloc` and not `std`: the box needs only `Vec`, and the theorem step of `std` does not fit in the
+# 6 GB cap of the build lock (measured, T-4537).
+rattle_library(
+    name = "geom",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/alloc"],
+)

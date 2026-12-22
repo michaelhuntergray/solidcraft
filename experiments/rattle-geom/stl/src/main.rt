@@ -1,0 +1,51 @@
+//! Writes the tapered box to stdout as an ASCII STL file. Unit: micrometer.
+//!
+//! This writer has no contract: the proofs say nothing about the text that it writes.
+//! `tests/check_stl.py` reads that text back and checks it.
+//!
+//! Usage: stl WIDTH DEPTH HEIGHT INSET
+
+use std::process::ExitCode;
+
+#[unconfined]
+fn main() -> ExitCode {
+    let mut arguments = std::env::args().skip(1);
+    let mut sizes = Vec::new();
+    while let Some(argument) = arguments.next() {
+        match argument.as_str().parse::<u32>() {
+            Ok(size) => sizes.push(size),
+            Err(_) => return usage(),
+        }
+    }
+    let (Some(&width), Some(&depth), Some(&height), Some(&inset), None) =
+        (sizes.get(0), sizes.get(1), sizes.get(2), sizes.get(3), sizes.get(4))
+    else {
+        return usage();
+    };
+    let Some(mesh) = geom::tapered_box(width, depth, height, inset) else {
+        eprintln!("no mesh for these sizes");
+        return ExitCode::from(1);
+    };
+    println!("solid tapered_box");
+    for face in &mesh.faces {
+        // trimesh computes the normals from the vertex order.
+        println!("facet normal 0 0 0");
+        println!("outer loop");
+        for &index in face {
+            let Some(vertex) = mesh.vertices.get(index as usize) else {
+                return ExitCode::from(1);
+            };
+            println!("vertex {} {} {}", vertex[0], vertex[1], vertex[2]);
+        }
+        println!("endloop");
+        println!("endfacet");
+    }
+    println!("endsolid tapered_box");
+    ExitCode::from(0)
+}
+
+#[unconfined]
+fn usage() -> ExitCode {
+    eprintln!("usage: stl WIDTH DEPTH HEIGHT INSET");
+    ExitCode::from(2)
+}

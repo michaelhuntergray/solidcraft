@@ -1,0 +1,66 @@
+-- What the contracts of tapered_box say. A reader needs only these and src/lib.rt.
+
+from RattleGenerated.Prelude use
+    Bool, List, Some, [], cond, eqb, false, length, ltb, max, min, not, true, ℕ, ⊤, ◌&&◌, ◌+◌, ◌*◌, ◌-◌,
+    ◌<◌, ◌∷◌, ◌≡◌, ◌≤◌, ◌⊎◌
+
+-- The inputs that give no mesh.
+abbrev pub Refused : ℕ → ℕ → ℕ → ℕ → Type 0
+Refused w d h i =
+    (w ≡ 0) ⊎ (d ≡ 0) ⊎ (h ≡ 0) ⊎ (1000000 < w) ⊎ (1000000 < d) ⊎ (1000000 < h) ⊎ (w ≤ i * 2) ⊎ (d ≤ i * 2)
+
+abbrev pub corners : ℕ → ℕ → ℕ → ℕ → List (List ℕ)
+corners w d h i =
+    [ [ 0, 0, 0 ], [ w, 0, 0 ], [ w, d, 0 ], [ 0, d, 0 ],
+      [ i, i, h ], [ w - i, i, h ], [ w - i, d - i, h ], [ i, d - i, h ] ]
+
+-- The 12 triangles of the boundary, counter-clockwise from outside: two each for the bottom, top,
+-- front, right, back and left.
+abbrev pub triangles : List (List ℕ)
+triangles =
+    [ [ 0, 2, 1 ], [ 0, 3, 2 ], [ 4, 5, 6 ], [ 4, 6, 7 ], [ 0, 1, 5 ], [ 0, 5, 4 ],
+      [ 1, 2, 6 ], [ 1, 6, 5 ], [ 2, 3, 7 ], [ 2, 7, 6 ], [ 3, 0, 4 ], [ 3, 4, 7 ] ]
+
+-- The three directed edges of each face. A face without three indices gives the bad edge [0, 0].
+abbrev pub edges : List (List ℕ) → List (List ℕ)
+edges [] = []
+edges ((a ∷ b ∷ c ∷ []) ∷ rest) = [ a, b ] ∷ [ b, c ] ∷ [ c, a ] ∷ edges rest
+edges (_ ∷ rest) = [ 0, 0 ] ∷ edges rest
+
+-- How many times the directed edge from a to b is in the list.
+abbrev pub uses : ℕ → ℕ → List (List ℕ) → ℕ
+uses _ _ [] = 0
+uses a b ((x ∷ y ∷ []) ∷ rest) = cond (eqb a x && eqb b y) 1 0 + uses a b rest
+uses a b (_ ∷ rest) = uses a b rest
+
+-- Each listed edge joins two different vertices that exist, is used once in its own direction, and
+-- once in the opposite direction.
+abbrev pub paired : ℕ → List (List ℕ) → List (List ℕ) → Bool
+paired _ _ [] = true
+paired n all ((a ∷ b ∷ []) ∷ rest) =
+    ltb a n && ltb b n && not (eqb a b) && eqb (uses a b all) 1 && eqb (uses b a all) 1 && paired n all rest
+paired _ _ (_ ∷ _) = false
+
+abbrev pub closed : ℕ → List (List ℕ) → Bool
+closed n faces = paired n (edges faces) (edges faces)
+
+-- The smallest and the largest x, y and z over the vertices. A wrong shape gives [].
+abbrev pub lower : ℕ → ℕ → ℕ → List ℕ → List ℕ
+lower x y z (a ∷ b ∷ c ∷ []) = [ min x a, min y b, min z c ]
+lower _ _ _ _ = []
+
+abbrev pub upper : ℕ → ℕ → ℕ → List ℕ → List ℕ
+upper x y z (a ∷ b ∷ c ∷ []) = [ max x a, max y b, max z c ]
+upper _ _ _ _ = []
+
+abbrev pub lowest : List (List ℕ) → List ℕ
+lowest [] = []
+lowest ((x ∷ y ∷ z ∷ []) ∷ []) = [ x, y, z ]
+lowest ((x ∷ y ∷ z ∷ []) ∷ rest) = lower x y z (lowest rest)
+lowest (_ ∷ _) = []
+
+abbrev pub highest : List (List ℕ) → List ℕ
+highest [] = []
+highest ((x ∷ y ∷ z ∷ []) ∷ []) = [ x, y, z ]
+highest ((x ∷ y ∷ z ∷ []) ∷ rest) = upper x y z (highest rest)
+highest (_ ∷ _) = []
