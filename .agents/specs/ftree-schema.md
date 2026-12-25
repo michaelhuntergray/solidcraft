@@ -60,7 +60,7 @@ Sketch plane: `plane` is `XY`, `XZ`, `YZ`, `{std: "XY"|"XZ"|"YZ", offset: expr}`
 | XZ | +X | -Z | +Y |
 | YZ | +Y | +Z | +X |
 
-These are Solidcraft's origin planes (V: `solidcore/crates/cad-values/src/plane.rs`). The plane `{std:"XZ", offset:"e"}` is at y = e. Many CAD tools and libraries point the XZ plane the other way, so an exporter maps points through this table. On a face plane the normal is the outward face normal, the origin is the model origin projected on the plane, and u is model +X projected on the plane (model +Y if the normal is parallel to X); v = normal x u. This is not the frame that Solidcraft takes from a picked face (the surface's own axes), so the translator gives the frame explicitly (A; settle in FT-5). An exporter must give this frame in every target, also when the target has a different sketch frame.
+These are Solidcraft's origin planes (V: `solidcore/crates/cad-values/src/plane.rs`). The plane `{std:"XZ", offset:"e"}` is at y = e. Many CAD tools and libraries point the XZ plane the other way, so an exporter maps points through this table. On a face plane the normal is the outward face normal, the origin is the model origin projected on the plane, and u is model +X projected on the plane (model +Y if the normal is parallel to X); v = normal x u. This one rule holds for every face, and (u, v, normal) is always right-handed: on a face with normal -Z, u is +X and v is -Y. This is not the frame that Solidcraft takes from a picked face (the surface's own axes), so the translator gives the frame explicitly (A; settle in FT-5). An exporter must give this frame in every target, also when the target has a different sketch frame.
 
 Extrude: `distance` goes along +normal, `flip` reverses it. `two_sides:[a,b]` is a along +normal and b along -normal. `profiles:"all"` is each closed loop; loops must not cross; a loop inside a loop is a hole. An exporter stops on `taper`, `through_all` and profile indices until this section gives their direction and order.
 
@@ -95,8 +95,8 @@ Every coordinate and radius is a driving dimension in the target, with the trans
 
 - Points: one u and one v dimension from the sketch origin. Lines that meet share the point.
 - Circle: centre plus radius. Arc: centre, p0, and one coordinate of p1 (three points are too many).
-- Value 0: align the point with the origin; make no zero dimension.
-- Negative value: the exporter may write the dimension as `-(expr)`. A parameter change that changes the sign of a coordinate is not supported: the check reports it, it does not guess.
+- Literal zero (one number that is 0, with or without a unit or a minus sign): align the point with the origin; make no zero dimension. An expression that is 0 only at the current values (`H-20 mm` at `H` = 20 mm) is not a literal zero: the script stops and names the feature and the field, because an aligned point would stay at 0 when `H` changes. A radius of 0 is also an error.
+- Negative value: the exporter may write the dimension as `-(expr)`. A parameter change that changes the sign of a coordinate, or that makes it 0, is not supported: the check reports it, it does not guess. No coordinate goes from 0 to another value, because only a literal is 0 in an exported sketch and a literal does not change.
 - `constraints[]` stays advisory. Exporters ignore it and say so in the report.
 - Every sketch must be fully constrained. If it is not, the script stops.
 - Each `join` must touch the body. After each feature the body is one solid; only `op: new` or a `snap` with `new_body: true` adds another body.
@@ -117,9 +117,13 @@ Every coordinate and radius is a driving dimension in the target, with the trans
 
 `hint.pick` (optional): `[expr, expr, expr]`, the hint point as expressions, model frame. At the write values it must equal `hint.point` within 0.01 mm, or the write fails.
 
+**At load,** a tree is refused when a plane `offset` or a `pick` item is empty, is not a portable expression, names a parameter that the tree does not have, or does not give a length, and when `pick` is more than 0.01 mm from `point` at the parameter values in the tree.
+
+**The exporter must check the rest,** because the loader cannot. It evaluates every other expression field and stops with the feature and the field on an error. It resolves each `Ref` on real geometry (items 2 to 4 below), also at changed parameter values. It applies the rules of section 3a.
+
 Resolution order in every target:
 1. **Solidcraft:** the native rule is points only. A **face** `Ref` is passed as `hint.point`, a bare `FacePick` (V: `points.rs:44`; scripts take points only). `name` is **not** resolved by Solidcraft's commands. `ftree` uses it itself: (a) at write time, check that the face holding `hint.point` has this name (`doc::naming::face_names_at`, V that it exists and is `pub`; A that it is callable from `ftree` on the rebuilt `ModelState`); (b) after a rebuild, find the face with this name in `doc::naming::face_names(body)` and re-derive `hint.point` from it (A: settle in FT-6; fails the write if the name no longer exists or is ambiguous). An **edge** `Ref` likewise maps to its `hint.point` (edge midpoint) in `Fillet.edges: Vec<Position>`, and Solidcraft re-finds the nearest edge (V; see the fillet rule in §2).
-2. **Others:** (a) the point is `hint.pick` at the current parameter values. With no `pick`, it is `hint.point`, and only while all parameters have their write values; else stop. (b) Candidates are ALL faces (or edges) within 0.01 mm of the point. Never use "nearest". (c) Keep those with the same `surface`, and `normal` (or `tangent`, either sign) within 1 deg. (d) A different creating feature (`hint.feature`) gives a warning only, because a join can merge faces.
+2. **Others:** (a) the point is `hint.pick` at the current parameter values. With no `pick`, it is `hint.point`, and only while all parameters have their write values; else stop. (b) Candidates are ALL faces (or edges) within 0.01 mm of the point. Never use "nearest". (c) Keep those with the same `surface`, and `normal` (or `tangent`, either sign) within 1 deg. A hint field that is absent is not a filter: with no `surface`, surfaces are not compared; with no `normal` (or `tangent`), directions are not compared. Item 3 still applies, so this never takes one of several. The report names each absent field. (d) A different creating feature (`hint.feature`) gives a warning only, because a join can merge faces.
 3. **Exactly one match or stop.** For 0 or for 2 or more, the script makes no feature, writes `{ref, feature, count, candidates}` to the report, and sets `ok:false`.
 4. **After a parameter change in the target,** check mode resolves each `Ref` again and compares it with the face or edge that the feature uses. A difference sets `ok:false`.
 
@@ -223,7 +227,7 @@ Doc: FreeCAD source, `https://raw.githubusercontent.com/FreeCAD/FreeCAD/main/src
 | shell | `PartDesign::Thickness` (`Value, Mode, Join, Reversed, Intersection`) | FeatureThickness.cpp | V |
 | pattern | `PartDesign::LinearPattern`, `PartDesign::PolarPattern` (`Originals, TransformMode` from `Transformed`; `Occurrences`, `Axis` from extensions) | FeatureLinearPattern.cpp, FeaturePolarPattern.cpp, FeatureTransformed.cpp | V |
 | snap | lowered → Pad | — | V (no native object found; A that none exists) |
-| Ref resolve | script-side `pick_face(shape, point, normal)` → `"FaceN"` subelement | — | A |
+| Ref resolve | script-side `pick_face(shape, point, surface, normal)` (`surface` and `normal` optional, §4 item 2) → one `"FaceN"` subelement, or stop | — | A |
 
 ### Onshape (FeatureScript plus REST)
 Docs: https://cad.onshape.com/FsDoc/library.html (V), https://onshape-public.github.io/docs/api-adv/featureaccess/ (V).
@@ -266,7 +270,7 @@ Doc root: https://help.solidworks.com/2024/english/api/sldworksapi/ (pages load 
 | --- | --- |
 | Snap lowering differs from the native `SnapFit` geometry | FT-7 volume equivalence ≤0.5 %; DFM strain checks run on the Solidcraft model only |
 | Hint point lands on an edge, or 2 faces after a split | the writer moves the point to the face interior (a UV midpoint) and asserts that 1 face contains it; the scripts stop on count ≠ 1 |
-| `doc::expr` and the target expression dialects differ | portable grammar subset (§3) plus a literal fallback flagged in the script |
+| `doc::expr` and the target expression dialects differ | portable grammar subset (§3); a literal fallback, flagged in the script, only for a field that names no parameter (§3a) |
 | NX and SolidWorks names are unverified | `targets[].status = docs-only`; golden-text tests only; first licence run fixes the names |
 | Fork moves `FeatureKind`/command names | FT-5 golden script test fails on drift; pin `solidcraft_commit` in the manifest |
 | Onshape and Fusion runs need accounts | golden tests in CI; a live run is Michael's one login step (keys via Bitwarden CLI) |
