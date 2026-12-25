@@ -15,6 +15,9 @@ pub type Expr = String;
 /// A coordinate pair in an expression.
 pub type ExprPair = [Expr; 2];
 
+/// Three coordinates, each an expression.
+pub type ExprTriple = [Expr; 3];
+
 /// Three coordinates or a direction in model millimetres or a unit vector.
 ///
 /// Kept as `serde_json::Number` so a parsed integer stays an integer on the way out.
@@ -234,12 +237,23 @@ pub enum StandardAxis {
     Z,
 }
 
-/// A sketch plane: a standard plane, or a face reference with an offset.
+/// A sketch plane: a standard plane, a standard plane with an offset, or a face reference with an
+/// offset.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum Plane {
     Standard(StandardPlane),
+    Offset(OffsetPlane),
     Face(Box<FacePlane>),
+}
+
+/// A standard plane moved along its normal.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(deny_unknown_fields)]
+pub struct OffsetPlane {
+    pub std: StandardPlane,
+    pub offset: Expr,
 }
 
 /// A plane on a face of an earlier feature.
@@ -288,6 +302,9 @@ pub struct RefHint {
     pub surface: Option<Surface>,
     #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
     pub feature: Option<FeatureId>,
+    /// `point` as expressions in the model frame, so it follows the parameters.
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null")]
+    pub pick: Option<ExprTriple>,
 }
 
 /// One sketch entity. The kind wrapper is the outer object key (`line`, `arc`, `circle`, `point`).
@@ -427,7 +444,7 @@ pub enum Extent {
     Symmetric(SymmetricExtent),
     TwoSides(TwoSidesExtent),
     ThroughAll(ThroughAll),
-    ToFace(ToFaceExtent),
+    ToFace(Box<ToFaceExtent>),
 }
 
 /// Extrude by a distance.
@@ -490,7 +507,7 @@ pub struct SketchLineAxis {
 pub enum Axis {
     Standard(StandardAxis),
     SketchLine(SketchLineAxis),
-    Ref(Ref),
+    Ref(Box<Ref>),
 }
 
 pub(crate) fn default_revolve_angle() -> Expr {
@@ -528,7 +545,7 @@ pub enum DraftMode {
 #[serde(untagged)]
 pub enum NeutralPlane {
     Standard(StandardPlane),
-    Ref(Ref),
+    Ref(Box<Ref>),
 }
 
 /// The draft feature fields.
