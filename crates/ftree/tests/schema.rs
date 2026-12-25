@@ -164,7 +164,7 @@ fn variants_value() -> Value {
                 { "kind": "coincident", "a": 0, "b": 1 },
                 { "horizontal": { "entity": 0 } }
             ] },
-            { "id": "F2", "kind": "sketch", "plane": { "face": { "name": "F1:f", "hint": { "point": [0, 0, 0], "normal": [0, 0, 1], "tangent": [1, 0, 0], "surface": "cylinder", "feature": "F1" } }, "offset": "1 mm" }, "entities": [] },
+            { "id": "F2", "kind": "sketch", "plane": { "face": { "name": "F1:f", "hint": { "point": [0, 0, 0], "normal": [0, 0, 1], "tangent": [1, 0, 0], "surface": "cylinder", "feature": "F1", "pick": ["W/2", "0", "-1 mm"] } }, "offset": "1 mm" }, "entities": [] },
             { "id": "F3", "kind": "extrude", "name": "Sym", "suppressed": true, "parent": "F1", "sketch": "F1", "profiles": [0, 1], "op": "intersect", "extent": { "symmetric": "10 mm" }, "taper": "2 deg" },
             { "id": "F4", "kind": "extrude", "sketch": "F1", "profiles": "all", "op": "new", "extent": { "two_sides": ["5", "7"] } },
             { "id": "F5", "kind": "extrude", "sketch": "F1", "profiles": "all", "op": "join", "extent": "through_all", "flip": true, "intent": "boss" },
@@ -178,7 +178,8 @@ fn variants_value() -> Value {
             { "id": "F13", "kind": "fillet", "edges": [{ "name": "F3:top|F3:f", "hint": { "point": [1, 0, 5], "surface": "line" } }], "radius": "1 mm" },
             { "id": "F15", "kind": "pattern", "seeds": ["F3"], "linear": { "dir1": "X", "n1": "2", "d1": "10", "dir2": { "sketch": "F1", "entity": 1 }, "n2": "3", "d2": "5" }, "skip": [1, 2] },
             { "id": "F16", "kind": "pattern", "seeds": ["F3"], "circular": { "axis": { "name": "F1:f", "hint": { "point": [0, 0, 0] } }, "n": "4", "angle": "360 deg", "equal": true } },
-            { "id": "F17", "kind": "snap", "name": "Latch", "parent": "F3", "at": { "name": "F3:f", "hint": { "point": [1, 0, 0] } }, "direction": [0, 1, 0], "hook": [0, 0, -1], "length": "8 mm", "thickness": "1 mm", "width": "4 mm", "catch_depth": "1 mm", "catch_length": "2 mm", "base_height": "3 mm", "new_body": true, "body": "Body1" }
+            { "id": "F17", "kind": "snap", "name": "Latch", "parent": "F3", "at": { "name": "F3:f", "hint": { "point": [1, 0, 0] } }, "direction": [0, 1, 0], "hook": [0, 0, -1], "length": "8 mm", "thickness": "1 mm", "width": "4 mm", "catch_depth": "1 mm", "catch_length": "2 mm", "base_height": "3 mm", "new_body": true, "body": "Body1" },
+            { "id": "F18", "kind": "sketch", "plane": { "std": "YZ", "offset": "-A/2" }, "entities": [] }
         ]
     })
 }
@@ -187,9 +188,48 @@ fn variants_value() -> Value {
 fn variants_not_in_fixture_round_trip_to_the_same_json_value() {
     let original = variants_value();
     let tree: FeatureTree = serde_json::from_value(original.clone()).expect("parse variants document");
-    assert_eq!(tree.features.len(), 16);
+    assert_eq!(tree.features.len(), 17);
     let roundtripped = serde_json::to_value(&tree).expect("serialize variants tree");
     assert_eq!(roundtripped, original);
+}
+
+#[test]
+fn offset_plane_accepts_each_standard_plane_and_rejects_bad_shapes() {
+    let with_plane = |plane: Value| {
+        let mut value = fixture_value();
+        value["features"][0]["plane"] = plane;
+        value
+    };
+    for std in ["XY", "XZ", "YZ"] {
+        let original = with_plane(json!({ "std": std, "offset": "-L/2" }));
+        let tree: FeatureTree = serde_json::from_value(original.clone()).expect("parse offset plane");
+        assert_eq!(serde_json::to_value(&tree).expect("serialize offset plane"), original);
+    }
+    for (name, plane) in [
+        ("unknown std", json!({ "std": "ZX", "offset": "1 mm" })),
+        ("missing offset", json!({ "std": "XY" })),
+        ("numeric offset", json!({ "std": "XY", "offset": 1 })),
+        ("std and face together", json!({ "std": "XY", "offset": "1", "face": { "name": "F1:f", "hint": { "point": [0, 0, 0] } } })),
+    ] {
+        let result: Result<FeatureTree, _> = serde_json::from_value(with_plane(plane));
+        assert!(result.is_err(), "{name} must be rejected");
+    }
+}
+
+#[test]
+fn hint_pick_is_optional_and_holds_three_expressions() {
+    let with_pick = |pick: Value| {
+        let mut value = fixture_value();
+        value["features"][2]["remove"][0]["hint"]["pick"] = pick;
+        value
+    };
+    let original = with_pick(json!(["0", "-W/2+t", "H"]));
+    let tree: FeatureTree = serde_json::from_value(original.clone()).expect("parse hint pick");
+    assert_eq!(serde_json::to_value(&tree).expect("serialize hint pick"), original);
+    for (name, pick) in [("two items", json!(["0", "0"])), ("four items", json!(["0", "0", "0", "0"])), ("numbers", json!([0, 0, 0]))] {
+        let result: Result<FeatureTree, _> = serde_json::from_value(with_pick(pick));
+        assert!(result.is_err(), "pick with {name} must be rejected");
+    }
 }
 
 fn collect_object_paths(value: &Value, path: &str, in_constraints: bool, out: &mut Vec<String>) {
