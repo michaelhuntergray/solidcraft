@@ -1,4 +1,4 @@
-use ftree::FeatureTree;
+use ftree::{Axis, Entity, FeatureTree, ParamKind, Params, Plane, StandardAxis};
 use serde_json::{Value, json};
 
 const FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/lid.tree.json");
@@ -164,7 +164,7 @@ fn variants_value() -> Value {
                 { "kind": "coincident", "a": 0, "b": 1 },
                 { "horizontal": { "entity": 0 } }
             ] },
-            { "id": "F2", "kind": "sketch", "plane": { "face": { "name": "F1:f", "hint": { "point": [0, 0, 0], "normal": [0, 0, 1], "tangent": [1, 0, 0], "surface": "cylinder", "feature": "F1", "pick": ["W/2", "0", "-1 mm"] } }, "offset": "1 mm" }, "entities": [] },
+            { "id": "F2", "kind": "sketch", "plane": { "face": { "name": "F1:f", "hint": { "point": [0, 0, 0], "normal": [0, 0, 1], "tangent": [1, 0, 0], "surface": "cylinder", "feature": "F1", "pick": ["A-A", "0", "0 mm"] } }, "offset": "1 mm" }, "entities": [] },
             { "id": "F3", "kind": "extrude", "name": "Sym", "suppressed": true, "parent": "F1", "sketch": "F1", "profiles": [0, 1], "op": "intersect", "extent": { "symmetric": "10 mm" }, "taper": "2 deg" },
             { "id": "F4", "kind": "extrude", "sketch": "F1", "profiles": "all", "op": "new", "extent": { "two_sides": ["5", "7"] } },
             { "id": "F5", "kind": "extrude", "sketch": "F1", "profiles": "all", "op": "join", "extent": "through_all", "flip": true, "intent": "boss" },
@@ -223,12 +223,125 @@ fn hint_pick_is_optional_and_holds_three_expressions() {
         value["features"][2]["remove"][0]["hint"]["pick"] = pick;
         value
     };
-    let original = with_pick(json!(["0", "-W/2+t", "H"]));
+    let mut original = with_pick(json!(["0", "-W/2+t", "H"]));
+    original["features"][2]["remove"][0]["hint"]["point"] = json!([0, -73, 20]);
     let tree: FeatureTree = serde_json::from_value(original.clone()).expect("parse hint pick");
     assert_eq!(serde_json::to_value(&tree).expect("serialize hint pick"), original);
     for (name, pick) in [("two items", json!(["0", "0"])), ("four items", json!(["0", "0", "0", "0"])), ("numbers", json!([0, 0, 0]))] {
         let result: Result<FeatureTree, _> = serde_json::from_value(with_pick(pick));
         assert!(result.is_err(), "pick with {name} must be rejected");
+    }
+}
+
+fn load_error(value: Value) -> String {
+    serde_json::from_value::<FeatureTree>(value).expect_err("the tree must not load").to_string()
+}
+
+#[test]
+fn a_bad_plane_names_the_plane_and_the_wrong_field() {
+    let hint = json!({ "name": "F1:f", "hint": { "point": [0, 0, 0], "surface": "hyperbola" } });
+    for (plane, words) in [
+        (json!("ZX"), ["plane", "ZX"]),
+        (json!({ "std": "ZX", "offset": "1 mm" }), ["plane: field `std`", "ZX"]),
+        (json!({ "std": "XY", "offset": 1 }), ["plane: field `offset`", "string"]),
+        (json!({ "std": "XY" }), ["plane `{std: XY}`", "missing field `offset`"]),
+        (json!({ "face": hint, "offset": "0" }), ["plane: field `face`", "hyperbola"]),
+        (json!({ "std": "XY", "offset": "1", "flip": true }), ["plane", "unknown field `flip`"]),
+        (json!({ "offset": "1" }), ["plane", "missing field `std` or `face`"]),
+    ] {
+        let mut value = fixture_value();
+        value["features"][0]["plane"] = plane;
+        let error = load_error(value);
+        for word in words {
+            assert!(error.contains(word), "error must hold `{word}`: {error}");
+        }
+    }
+}
+
+#[test]
+fn load_refuses_an_offset_that_is_no_length_expression() {
+    for offset in ["nope", "", "  ", "1 +", "1 deg", "floor(1)"] {
+        for plane in [json!({ "std": "XY", "offset": offset }), {
+            let mut face = fixture_value()["features"][4]["plane"].clone();
+            face["offset"] = json!(offset);
+            face
+        }] {
+            let mut value = fixture_value();
+            value["features"][0]["plane"] = plane;
+            let error = load_error(value);
+            assert!(error.contains("F1") && error.contains("`offset`"), "offset `{offset}`: {error}");
+        }
+    }
+}
+
+#[test]
+fn load_refuses_a_pick_that_is_not_the_hint_point() {
+    // F15 `at` has its point at [0, -73, 10].
+    let with_pick = |pick: [&str; 3]| {
+        let mut value = fixture_value();
+        value["features"][14]["at"]["hint"]["pick"] = json!(pick);
+        value
+    };
+    serde_json::from_value::<FeatureTree>(with_pick(["0.005 mm", "-W/2+t", "H/2"])).expect("a pick within 0.01 mm loads");
+    for pick in [["999", "0", "0"], ["0.02 mm", "-W/2+t", "H/2"], ["0", "nope", "10"], ["0", "", "10"]] {
+        let error = load_error(with_pick(pick));
+        assert!(error.contains("F15") && error.contains("`pick`"), "pick {pick:?}: {error}");
+    }
+}
+
+/// The frame of a face plane (spec section 2): u is +X (or +Y) projected on the plane, v = normal x u.
+fn face_frame(normal: [f64; 3]) -> ([f64; 3], [f64; 3]) {
+    let [nx, ny, nz] = normal;
+    let seed = if ny == 0.0 && nz == 0.0 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] };
+    let along = seed[0] * nx + seed[1] * ny + seed[2] * nz;
+    let raw = [seed[0] - along * nx, seed[1] - along * ny, seed[2] - along * nz];
+    let size = raw.iter().map(|c| c * c).sum::<f64>().sqrt();
+    let u = [raw[0] / size, raw[1] / size, raw[2] / size];
+    let v = [ny * u[2] - nz * u[1], nz * u[0] - nx * u[2], nx * u[1] - ny * u[0]];
+    (u, v)
+}
+
+#[test]
+fn lid_bosses_stand_on_the_lid_in_the_model_frame() {
+    let tree: FeatureTree = serde_json::from_value(fixture_value()).expect("parse lid fixture");
+    let values = ftree::evaluate_params(&tree).expect("lid parameters evaluate");
+    let length = |text: &str| ftree::evaluate_expr(&tree, &values, text, ParamKind::Length).expect("length").v;
+
+    // The bosses (F5 to F7) and the boss bores (F8 to F10).
+    for (sketch_id, extrude_id) in [("F5", "F6"), ("F8", "F9")] {
+        let sketch = tree.features.iter().find(|f| f.id.as_str() == sketch_id).expect("sketch");
+        let Params::Sketch(sketch) = &sketch.params else { panic!("{sketch_id} is a sketch") };
+        let Plane::Face(plane) = &sketch.plane else { panic!("{sketch_id} is on a face") };
+        let normal = plane.face.hint.normal.clone().expect("face normal").map(|n| n.as_f64().expect("number"));
+        let (u, v) = face_frame(normal);
+
+        let (step, count) = tree
+            .features
+            .iter()
+            .find_map(|f| match &f.params {
+                Params::Pattern(p) if p.seeds.iter().any(|seed| seed.as_str() == extrude_id) => {
+                    let linear = p.linear.as_ref().expect("linear pattern");
+                    assert_eq!(linear.dir1, Axis::Standard(StandardAxis::Y));
+                    Some((length(&linear.d1), linear.n1.parse::<u32>().expect("count")))
+                }
+                _ => None,
+            })
+            .expect("pattern of the extrude");
+
+        let mut centres = Vec::new();
+        for entity in &sketch.entities {
+            let Entity::Circle(entity) = entity else { panic!("{sketch_id} holds circles") };
+            let [cu, cv] = entity.circle.c.each_ref().map(|text| length(text));
+            for index in 0..count {
+                // The model origin projected on the plane adds nothing to x or y on a Z face.
+                let x = u[0] * cu + v[0] * cv;
+                let y = u[1] * cu + v[1] * cv + f64::from(index) * step;
+                centres.push((x.round() as i64, y.round() as i64));
+            }
+        }
+        centres.sort_unstable();
+        // L = 200, W = 150, each boss 15 mm in from two sides.
+        assert_eq!(centres, [(-85, -60), (-85, 60), (85, -60), (85, 60)], "{sketch_id}");
     }
 }
 
