@@ -31,14 +31,14 @@
     { "id": "F3", "kind": "shell", "remove": [{ "name": "F2:start", "hint": { "point": [0, 0, 0], "normal": [0, 0, -1], "surface": "plane", "feature": "F2" } }], "thickness": "t", "side": "inside", "intent": "wall" },
     { "id": "F4", "kind": "draft", "mode": "all_walls", "neutral": "XY", "pull": [0, 0, 1], "angle": "draft_angle", "exclude": [], "intent": "wall" },
     { "id": "F5", "kind": "sketch", "plane": { "face": { "name": "F3:inner(F2:top)", "hint": { "point": [0, 0, 18], "normal": [0, 0, -1], "surface": "plane", "feature": "F3" } }, "offset": "0 mm" }, "entities": [
-      { "circle": { "c": ["-L/2+15 mm", "-W/2+15 mm"], "r": "boss_outer_radius" } },
-      { "circle": { "c": ["L/2-15 mm", "-W/2+15 mm"], "r": "boss_outer_radius" } }
+      { "circle": { "c": ["-L/2+15 mm", "W/2-15 mm"], "r": "boss_outer_radius" } },
+      { "circle": { "c": ["L/2-15 mm", "W/2-15 mm"], "r": "boss_outer_radius" } }
     ] },
     { "id": "F6", "kind": "extrude", "sketch": "F5", "profiles": "all", "op": "join", "extent": { "distance": "boss_height" }, "flip": false, "intent": "boss" },
     { "id": "F7", "kind": "pattern", "seeds": ["F6"], "linear": { "dir1": "Y", "n1": "2", "d1": "W-30 mm" }, "skip": [] , "intent": "boss" },
     { "id": "F8", "kind": "sketch", "plane": { "face": { "name": "F3:inner(F2:top)", "hint": { "point": [0, 0, 18], "normal": [0, 0, -1], "surface": "plane", "feature": "F3" } }, "offset": "0 mm" }, "entities": [
-      { "circle": { "c": ["-L/2+15 mm", "-W/2+15 mm"], "r": "boss_inner_radius" } },
-      { "circle": { "c": ["L/2-15 mm", "-W/2+15 mm"], "r": "boss_inner_radius" } }
+      { "circle": { "c": ["-L/2+15 mm", "W/2-15 mm"], "r": "boss_inner_radius" } },
+      { "circle": { "c": ["L/2-15 mm", "W/2-15 mm"], "r": "boss_inner_radius" } }
     ] },
     { "id": "F9", "kind": "extrude", "sketch": "F8", "profiles": "all", "op": "cut", "extent": { "distance": "boss_height" }, "intent": "boss" },
     { "id": "F10", "kind": "pattern", "seeds": ["F9"], "linear": { "dir1": "Y", "n1": "2", "d1": "W-30 mm" }, "skip": [], "intent": "boss" },

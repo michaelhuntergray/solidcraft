@@ -804,6 +804,23 @@
       ],
       "description": "A draft neutral plane: a standard plane or a face reference."
     },
+    "OffsetPlane": {
+      "additionalProperties": false,
+      "description": "A standard plane moved along its normal.",
+      "properties": {
+        "offset": {
+          "type": "string"
+        },
+        "std": {
+          "$ref": "#/$defs/StandardPlane"
+        }
+      },
+      "required": [
+        "std",
+        "offset"
+      ],
+      "type": "object"
+    },
     "Op": {
       "description": "The boolean operation of an extrude or revolve.",
       "enum": [
@@ -880,10 +897,13 @@
           "$ref": "#/$defs/StandardPlane"
         },
         {
+          "$ref": "#/$defs/OffsetPlane"
+        },
+        {
           "$ref": "#/$defs/FacePlane"
         }
       ],
-      "description": "A sketch plane: a standard plane, or a face reference with an offset."
+      "description": "A sketch plane: a standard plane, a standard plane with an offset, or a face reference with an\noffset."
     },
     "Point": {
       "additionalProperties": false,
@@ -955,6 +975,15 @@
         "normal": {
           "items": {
             "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "pick": {
+          "description": "`point` as expressions in the model frame, so it follows the parameters.",
+          "items": {
+            "type": "string"
           },
           "maxItems": 3,
           "minItems": 3,

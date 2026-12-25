@@ -35,7 +35,7 @@ impl std::error::Error for ParamError {}
 
 /// Evaluated parameter values, in `solidcraft_doc::expr` internal units: lengths in mm, angles in radians,
 /// counts and ratios unit-less.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct ParamValues {
     values: BTreeMap<String, Value>,
 }
