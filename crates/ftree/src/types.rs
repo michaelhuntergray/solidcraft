@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use std::fmt;
 
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
-use serde::de::Error as _;
+use serde::de::{Error as _, IntoDeserializer as _, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 /// One expression string, kept as written. Evaluation is FT-3.
@@ -226,6 +226,16 @@ pub enum StandardPlane {
     Yz,
 }
 
+impl StandardPlane {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Xy => "XY",
+            Self::Xz => "XZ",
+            Self::Yz => "YZ",
+        }
+    }
+}
+
 /// The standard coordinate axes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum StandardAxis {
@@ -239,12 +249,72 @@ pub enum StandardAxis {
 
 /// A sketch plane: a standard plane, a standard plane with an offset, or a face reference with an
 /// offset.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(untagged)]
 pub enum Plane {
     Standard(StandardPlane),
     Offset(OffsetPlane),
     Face(Box<FacePlane>),
+}
+
+/// By hand, so that an error names the plane and the wrong field. An untagged derive only says
+/// that no variant matched.
+impl<'de> Deserialize<'de> for Plane {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_any(PlaneVisitor)
+    }
+}
+
+struct PlaneVisitor;
+
+impl<'de> Visitor<'de> for PlaneVisitor {
+    type Value = Plane;
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("a sketch plane: `XY`, `XZ`, `YZ`, `{std, offset}` or `{face, offset}`")
+    }
+
+    fn visit_str<E: serde::de::Error>(self, text: &str) -> Result<Plane, E> {
+        let plane: Result<StandardPlane, serde::de::value::Error> = StandardPlane::deserialize(text.into_deserializer());
+        plane.map(Plane::Standard).map_err(|error| E::custom(format!("bad plane `{text}`: {error}")))
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Plane, A::Error> {
+        let mut std: Option<StandardPlane> = None;
+        let mut face: Option<Ref> = None;
+        let mut offset: Option<Expr> = None;
+        while let Some(key) = map.next_key::<String>()? {
+            match key.as_str() {
+                "std" => plane_field(&mut std, "std", &mut map)?,
+                "face" => plane_field(&mut face, "face", &mut map)?,
+                "offset" => plane_field(&mut offset, "offset", &mut map)?,
+                other => return Err(A::Error::custom(format!("bad plane: unknown field `{other}`, expected `std` or `face`, and `offset`"))),
+            }
+        }
+        let name = match (&std, &face) {
+            (Some(std), None) => format!("{{std: {}}}", std.name()),
+            (None, Some(face)) => format!("{{face: {}}}", face.name),
+            (Some(_), Some(_)) => return Err(A::Error::custom("bad plane: fields `std` and `face` cannot both be present")),
+            (None, None) => return Err(A::Error::custom("bad plane: missing field `std` or `face`")),
+        };
+        let Some(offset) = offset else {
+            return Err(A::Error::custom(format!("bad plane `{name}`: missing field `offset`")));
+        };
+        match (std, face) {
+            (Some(std), _) => Ok(Plane::Offset(OffsetPlane { std, offset })),
+            (None, Some(face)) => Ok(Plane::Face(Box::new(FacePlane { face, offset }))),
+            (None, None) => Err(A::Error::custom("bad plane: missing field `std` or `face`")),
+        }
+    }
+}
+
+/// Read one field of a plane object and name it in any error.
+fn plane_field<'de, A: MapAccess<'de>, T: Deserialize<'de>>(slot: &mut Option<T>, field: &str, map: &mut A) -> Result<(), A::Error> {
+    if slot.is_some() {
+        return Err(A::Error::custom(format!("bad plane: duplicate field `{field}`")));
+    }
+    *slot = Some(map.next_value().map_err(|error| A::Error::custom(format!("bad plane: field `{field}`: {error}")))?);
+    Ok(())
 }
 
 /// A standard plane moved along its normal.
