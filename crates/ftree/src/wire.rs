@@ -483,6 +483,8 @@ impl Serialize for FeatureTree {
 
 impl<'de> Deserialize<'de> for FeatureTree {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        TreeJson::deserialize(deserializer).map(FeatureTree::from)
+        let tree = TreeJson::deserialize(deserializer).map(FeatureTree::from)?;
+        crate::load::check(&tree).map_err(serde::de::Error::custom)?;
+        Ok(tree)
     }
 }

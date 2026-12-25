@@ -2,11 +2,12 @@
 //!
 //! The crate holds the serde types of `.agents/specs/ftree-schema.md` sections 2, 3, 4 and 5,
 //! rejects unknown feature kinds and unknown fields, and generates the JSON Schema of the
-//! `tree.json` document. Expression evaluation (FT-3), the container (FT-4), rebuild (FT-5) and
-//! lowering (FT-7) belong to other tickets.
+//! `tree.json` document. A tree also does not load when a plane `offset` or a `hint.pick` cannot
+//! be right. The container (FT-4), rebuild (FT-5) and lowering (FT-7) belong to other tickets.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
 
+mod load;
 mod params;
 mod types;
 mod wire;
